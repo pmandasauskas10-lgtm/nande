@@ -630,6 +630,65 @@ html.js-anim [data-anim="pop"].in{transition-timing-function:cubic-bezier(.16,1.
   .totop{transition:opacity .2s}
 }
 /* =================== END MOTION =================== */
+
+/* ===================== MOTION II ===================== */
+/* headings arrive a word at a time */
+.w{display:inline-block;will-change:transform}
+html.js-anim .wsplit .w{transform:translateY(78%);opacity:.35;transition:transform .78s cubic-bezier(.16,.84,.34,1),opacity .5s ease}
+html.js-anim .wsplit.in .w{transform:none;opacity:1}
+.wmask{display:inline-block;overflow:hidden;vertical-align:bottom}
+
+/* scroll-lit statement */
+.statement{background:var(--surface);border-block:1px solid var(--line)}
+.big-words{
+  font-family:var(--display);font-weight:700;letter-spacing:-.035em;line-height:1.16;
+  font-size:clamp(25px,4.3vw,52px);text-align:center;max-width:17em;margin-inline:auto;text-wrap:balance
+}
+.big-words .lw{transition:opacity .45s ease,color .45s ease;opacity:1}
+html.js-lit .big-words .lw{opacity:.26}
+html.js-lit .big-words .lw.lit{opacity:1}
+
+/* full-bleed photo strip that drifts sideways as you scroll past */
+.strip{overflow:hidden;background:var(--paper);padding-block:clamp(10px,2vw,22px)}
+.strip-row{display:flex;gap:16px;will-change:transform;padding-inline:16px}
+.strip-row figure{margin:0;flex:0 0 clamp(230px,26vw,360px);border-radius:16px;overflow:hidden;aspect-ratio:4/3}
+.strip-row img{width:100%;height:100%;object-fit:cover}
+
+/* a specular highlight travels across the hero, the way light moves on glass */
+.hero-img::before{
+  content:"";position:absolute;top:-30%;bottom:-30%;width:42%;z-index:1;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.17) 44%,rgba(255,255,255,.3) 50%,rgba(255,255,255,.17) 56%,transparent);
+  transform:skewX(-14deg);animation:sweep 9s cubic-bezier(.5,0,.5,1) 2.2s infinite
+}
+@keyframes sweep{
+  0%{left:-55%}
+  38%{left:115%}
+  100%{left:115%}
+}
+
+/* pointer spotlight over the dark band */
+.spot{
+  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .45s ease;
+  background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.17),transparent 70%)
+}
+.band:hover .spot{opacity:1}
+
+/* buttons lean toward the pointer */
+.btn{will-change:transform}
+
+/* the rail can be dragged */
+.rail{cursor:grab}
+.rail.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.rail.dragging .card{pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  html.js-anim .wsplit .w{transform:none;opacity:1;transition:none}
+  html.js-lit .big-words .lw{opacity:1}
+  .hero-img::before{animation:none;display:none}
+  .strip-row{transform:none !important}
+  .spot{display:none}
+}
+/* =================== END MOTION II =================== */
 </style>
 </head>
 <body>
@@ -797,6 +856,7 @@ html.js-anim [data-anim="pop"].in{transition-timing-function:cubic-bezier(.16,1.
 
   <section class="band">
     <div class="band-img"><img src="assets/art.jpg" alt="" aria-hidden="true" loading="lazy"></div>
+    <div class="spot" aria-hidden="true"></div>
     <div class="band-in">
       <div class="wrap">
         <p class="eyebrow">Printed glass</p>
@@ -835,6 +895,13 @@ html.js-anim [data-anim="pop"].in{transition-timing-function:cubic-bezier(.16,1.
         <button data-img="assets/mirror.jpg" data-cap="Tinted mirror giving back the whole room"><img src="assets/mirror.jpg" alt="Cream kitchen with a tinted mirror splashback" loading="lazy"><span class="cap">Mirror &middot; tinted</span></button>
         <button data-img="assets/stripes.jpg" data-cap="Mirror stripes across painted glass"><img src="assets/stripes.jpg" alt="White kitchen with mirror striped glass splashback" loading="lazy"><span class="cap">Mirror stripes</span></button>
       </div>
+    </div>
+  </section>
+
+  <section class="pad statement" id="statement">
+    <div class="wrap">
+      <p class="eyebrow" style="text-align:center">Why not tiles</p>
+      <p class="big-words" id="bigWords">Tiles give you grout. Grout gives you mould, scrubbing, and a line every ten centimetres. One sheet of toughened glass gives you none of that &mdash; just a surface you wipe once and forget about.</p>
     </div>
   </section>
 
@@ -1017,6 +1084,20 @@ html.js-anim [data-anim="pop"].in{transition-timing-function:cubic-bezier(.16,1.
     </div>
   </section>
 
+  <section class="strip" aria-label="More fitted kitchens">
+    <div class="strip-row" id="strip">
+      <figure><img src="assets/navy.jpg" alt="Navy kitchen with a mirror striped splashback" loading="lazy"></figure>
+      <figure><img src="assets/crystal.jpg" alt="Copper crystal stone splashback" loading="lazy"></figure>
+      <figure><img src="assets/cream.jpg" alt="Cream kitchen with a white marble printed splashback" loading="lazy"></figure>
+      <figure><img src="assets/gradient.jpg" alt="Magenta gradient splashback in a gloss kitchen" loading="lazy"></figure>
+      <figure><img src="assets/marble.jpg" alt="Grey marble printed splashback behind a sink" loading="lazy"></figure>
+      <figure><img src="assets/mirror.jpg" alt="Tinted mirror splashback" loading="lazy"></figure>
+      <figure><img src="assets/printed.jpg" alt="Printed skyline splashback in a navy kitchen" loading="lazy"></figure>
+      <figure><img src="assets/swirl.jpg" alt="Matt grey swirl splashback" loading="lazy"></figure>
+      <figure><img src="assets/warm.jpg" alt="Warm lit cream kitchen with painted glass" loading="lazy"></figure>
+    </div>
+  </section>
+
   <section class="contact pad" id="contact">
     <div class="wrap">
       <div class="c-head reveal" data-anim="rise">
@@ -1159,6 +1240,8 @@ var ticking = false;
 function onFrame(){
   progress(); parallax();
   if (typeof tileDrift === 'function') tileDrift();
+  if (typeof litPass === 'function') litPass();
+  if (typeof stripDrift === 'function') stripDrift();
   ticking = false;
 }
 addEventListener('scroll', function(){
@@ -1449,6 +1532,123 @@ function tileDrift(){
   }
 }
 /* ================== END MOTION & ENGAGEMENT ================== */
+
+/* ===================== MOTION II ===================== */
+
+/* split section headings into words so they arrive one at a time */
+(function(){
+  if (reduced) return;
+  document.querySelectorAll('.head h2, .statement .eyebrow').forEach(function(h){
+    if (h.children.length) return;
+    var words = h.textContent.split(/\s+/).filter(Boolean);
+    h.textContent = '';
+    words.forEach(function(w, i){
+      var mask = document.createElement('span');
+      mask.className = 'wmask';
+      var inner = document.createElement('span');
+      inner.className = 'w';
+      inner.textContent = w;
+      inner.style.transitionDelay = (i * 0.045) + 's';
+      mask.appendChild(inner);
+      h.appendChild(mask);
+      if (i < words.length - 1) h.appendChild(document.createTextNode(' '));
+    });
+    h.classList.add('wsplit');
+  });
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.wsplit').forEach(function(e){ e.classList.add('in'); });
+    return;
+  }
+  var wo = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); wo.unobserve(e.target); } });
+  }, {threshold:0.2});
+  document.querySelectorAll('.wsplit').forEach(function(e){ wo.observe(e); });
+  addEventListener('load', function(){
+    setTimeout(function(){ document.querySelectorAll('.wsplit').forEach(function(e){ e.classList.add('in'); }); }, 2400);
+  });
+})();
+
+/* statement: words light up as the section travels through the viewport */
+var litWords = null, statementEl = null;
+(function(){
+  var el = document.getElementById('bigWords');
+  if (!el || reduced) return;
+  var words = el.textContent.split(/\s+/).filter(Boolean);
+  el.textContent = '';
+  words.forEach(function(w, i){
+    var sp = document.createElement('span');
+    sp.className = 'lw';
+    sp.textContent = w;
+    el.appendChild(sp);
+    if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+  });
+  document.documentElement.classList.add('js-lit');
+  litWords = el.querySelectorAll('.lw');
+  statementEl = document.getElementById('statement');
+})();
+function litPass(){
+  if (!litWords || !statementEl) return;
+  var r = statementEl.getBoundingClientRect();
+  /* 0 when the section's top reaches mid-screen, 1 once it has travelled a screen further */
+  var p = (innerHeight * 0.78 - r.top) / (r.height * 0.75 + innerHeight * 0.25);
+  p = Math.max(0, Math.min(1, p));
+  var n = Math.round(p * litWords.length);
+  for (var i = 0; i < litWords.length; i++) litWords[i].classList.toggle('lit', i < n);
+}
+
+/* photo strip drifts sideways as it crosses the screen */
+var stripRow = document.getElementById('strip');
+function stripDrift(){
+  if (!stripRow || reduced) return;
+  var sec = stripRow.parentNode, r = sec.getBoundingClientRect();
+  if (r.bottom < -200 || r.top > innerHeight + 200) return;
+  var travel = Math.max(0, stripRow.scrollWidth - innerWidth);
+  var p = (innerHeight - r.top) / (innerHeight + r.height);
+  stripRow.style.transform = 'translateX(' + (-Math.max(0, Math.min(1, p)) * travel) + 'px)';
+}
+
+/* pointer spotlight on the dark band */
+(function(){
+  var bandEl = document.querySelector('.band'), spot = document.querySelector('.spot');
+  if (!bandEl || !spot || reduced) return;
+  bandEl.addEventListener('pointermove', function(e){
+    var r = bandEl.getBoundingClientRect();
+    spot.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    spot.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+})();
+
+/* buttons lean toward the pointer */
+if (!reduced && matchMedia('(hover:hover)').matches){
+  document.querySelectorAll('.btn').forEach(function(btn){
+    btn.addEventListener('pointermove', function(e){
+      var r = btn.getBoundingClientRect();
+      btn.style.transform = 'translate(' + ((e.clientX - r.left - r.width/2) * 0.16) + 'px,' +
+                                           ((e.clientY - r.top - r.height/2) * 0.22) + 'px)';
+    });
+    btn.addEventListener('pointerleave', function(){ btn.style.transform = ''; });
+  });
+}
+
+/* drag the finish rail */
+(function(){
+  var down = false, startX = 0, startLeft = 0, moved = 0;
+  rail.addEventListener('pointerdown', function(e){
+    down = true; moved = 0; startX = e.clientX; startLeft = rail.scrollLeft;
+  });
+  rail.addEventListener('pointermove', function(e){
+    if (!down) return;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 4){ rail.classList.add('dragging'); moved = Math.abs(dx); }
+    rail.scrollLeft = startLeft - dx;
+  });
+  function up(){ down = false; setTimeout(function(){ rail.classList.remove('dragging'); }, 0); }
+  rail.addEventListener('pointerup', up);
+  rail.addEventListener('pointercancel', up);
+  rail.addEventListener('pointerleave', up);
+})();
+/* =================== END MOTION II =================== */
+
 </script>
 </body>
 </html>
