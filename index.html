@@ -1270,14 +1270,55 @@ var rail = document.getElementById('rail'),
     railPrev = document.getElementById('railPrev'),
     railNext = document.getElementById('railNext');
 function railStep(){ var c = rail.querySelector('.card'); return c ? c.getBoundingClientRect().width + 20 : 320; }
-function railGo(dir){ rail.scrollBy({left: dir * railStep(), behavior: reduced ? 'auto' : 'smooth'}); }
+function railMax(){ return rail.scrollWidth - rail.clientWidth; }
+
+/* scroll-snap-type: mandatory makes the browser's own smooth scroll jump straight to
+   the snap point, so the rail is animated here instead, with snapping held off while
+   it runs. */
+var railAnim = null;
+function railTo(target, dur){
+  if (railAnim) cancelAnimationFrame(railAnim);
+  target = Math.max(0, Math.min(railMax(), target));
+  var from = rail.scrollLeft, delta = target - from, t0 = null;
+  if (Math.abs(delta) < 1) return;
+  rail.style.scrollSnapType = 'none';
+  function step(now){
+    if (t0 === null) t0 = now;
+    var k = Math.min(1, (now - t0) / dur);
+    var eased = 1 - Math.pow(1 - k, 3);
+    rail.scrollLeft = from + delta * eased;
+    railCards();
+    if (k < 1){ railAnim = requestAnimationFrame(step); }
+    else { railAnim = null; rail.style.scrollSnapType = ''; }
+  }
+  railAnim = requestAnimationFrame(step);
+}
+function railGo(dir){ railTo(rail.scrollLeft + dir * railStep(), 620); }
+
+/* cards swell toward the middle of the rail and ease off at its edges, so the row
+   reacts continuously while it moves rather than only at the ends */
+function railCards(){
+  var r = rail.getBoundingClientRect(), mid = r.left + r.width / 2;
+  var cards = rail.querySelectorAll('.card');
+  for (var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    if (c.dataset.tilting === '1') continue;      /* the pointer owns this one */
+    var cr = c.getBoundingClientRect();
+    if (cr.right < r.left - 80 || cr.left > r.right + 80) continue;
+    var d = Math.min(1, Math.abs((cr.left + cr.width / 2) - mid) / (r.width * 0.62));
+    c.style.transform = 'scale(' + (1 - d * 0.09) + ')';
+    c.style.opacity = (1 - d * 0.35).toFixed(3);
+  }
+}
 railPrev.addEventListener('click', function(){ railGo(-1); });
 railNext.addEventListener('click', function(){ railGo(1); });
 function railState(){
   railPrev.disabled = rail.scrollLeft < 8;
   railNext.disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8;
 }
-railState(); rail.addEventListener('scroll', railState, {passive:true}); addEventListener('resize', railState);
+railState(); railCards();
+rail.addEventListener('scroll', function(){ railState(); railCards(); }, {passive:true});
+addEventListener('resize', function(){ railState(); railCards(); });
 rail.addEventListener('keydown', function(e){
   if (e.key === 'ArrowRight'){ e.preventDefault(); railGo(1); }
   if (e.key === 'ArrowLeft'){ e.preventDefault(); railGo(-1); }
@@ -1504,12 +1545,19 @@ function showToast(msg){
 if (!reduced && matchMedia('(hover:hover)').matches){
   document.querySelectorAll('.rail .card').forEach(function(card){
     card.addEventListener('pointermove', function(e){
+      if (rail.classList.contains('dragging')) return;
       var r = card.getBoundingClientRect(),
           px = (e.clientX - r.left) / r.width - .5,
           py = (e.clientY - r.top) / r.height - .5;
-      card.style.transform = 'translateY(-6px) rotateX(' + (-py * 7) + 'deg) rotateY(' + (px * 7) + 'deg)';
+      card.dataset.tilting = '1';
+      card.style.opacity = '1';
+      card.style.transform = 'translateY(-6px) scale(1.02) rotateX(' + (-py * 7) + 'deg) rotateY(' + (px * 7) + 'deg)';
     });
-    card.addEventListener('pointerleave', function(){ card.style.transform = ''; });
+    card.addEventListener('pointerleave', function(){
+      card.dataset.tilting = '0';
+      card.style.transform = '';
+      railCards();
+    });
   });
 }
 
@@ -1630,22 +1678,42 @@ if (!reduced && matchMedia('(hover:hover)').matches){
   });
 }
 
-/* drag the finish rail */
+/* drag the finish rail with a mouse. Touch is left alone: the browser's own
+   scrolling already has the right feel, and driving scrollLeft as well fights it. */
 (function(){
-  var down = false, startX = 0, startLeft = 0, moved = 0;
+  var down = false, startX = 0, startLeft = 0, lastX = 0, lastT = 0, vel = 0;
   rail.addEventListener('pointerdown', function(e){
-    down = true; moved = 0; startX = e.clientX; startLeft = rail.scrollLeft;
+    if (e.pointerType !== 'mouse') return;
+    down = true; startX = lastX = e.clientX; startLeft = rail.scrollLeft;
+    lastT = performance.now(); vel = 0;
+    if (railAnim){ cancelAnimationFrame(railAnim); railAnim = null; }
   });
   rail.addEventListener('pointermove', function(e){
     if (!down) return;
-    var dx = e.clientX - startX;
-    if (Math.abs(dx) > 4){ rail.classList.add('dragging'); moved = Math.abs(dx); }
+    var dx = e.clientX - startX, now = performance.now(), dt = now - lastT;
+    if (Math.abs(dx) > 4){
+      rail.classList.add('dragging');
+      rail.style.scrollSnapType = 'none';
+    }
+    if (dt > 0) vel = (e.clientX - lastX) / dt;      /* px per ms */
+    lastX = e.clientX; lastT = now;
     rail.scrollLeft = startLeft - dx;
+    railCards();
   });
-  function up(){ down = false; setTimeout(function(){ rail.classList.remove('dragging'); }, 0); }
-  rail.addEventListener('pointerup', up);
-  rail.addEventListener('pointercancel', up);
-  rail.addEventListener('pointerleave', up);
+  function release(){
+    if (!down) return;
+    down = false;
+    var dragged = rail.classList.contains('dragging');
+    rail.classList.remove('dragging');
+    if (!dragged){ rail.style.scrollSnapType = ''; return; }
+    /* carry the flick, then let the snap points take over again */
+    var throwBy = Math.max(-900, Math.min(900, -vel * 260));
+    if (Math.abs(throwBy) > 12) railTo(rail.scrollLeft + throwBy, 700);
+    else rail.style.scrollSnapType = '';
+  }
+  rail.addEventListener('pointerup', release);
+  rail.addEventListener('pointercancel', release);
+  rail.addEventListener('pointerleave', release);
 })();
 /* =================== END MOTION II =================== */
 
