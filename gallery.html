@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery — 3D Splashback</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0c1311">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0c1311; --ink-2:#5c6b67; --paper:#f4f6f5; --surface:#ffffff;
+  --glass:#0c1311; --glass-ink:#ffffff; --glass-soft:#ebeeed;
+  --line:rgba(12,19,17,.12);
+  --display:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --body:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --nav-h:60px; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#eef2f0; --ink-2:#9aa8a4; --paper:#0b100f; --surface:#141a19;
+    --glass:#ffffff; --glass-ink:#0c1311; --glass-soft:rgba(255,255,255,.10);
+    --line:rgba(238,242,240,.14); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#eef2f0; --ink-2:#9aa8a4; --paper:#0b100f; --surface:#141a19;
+  --glass:#ffffff; --glass-ink:#0c1311; --glass-soft:rgba(255,255,255,.10);
+  --line:rgba(238,242,240,.14); color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--glass);outline-offset:3px;border-radius:4px}
+h1{font-family:var(--display);font-weight:800;letter-spacing:-.04em;line-height:1.02;margin:0;text-wrap:balance}
+.wrap{width:min(1400px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){.wrap{width:min(1400px,100% - 32px)}}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);padding:12px 18px;z-index:200}
+.skip:focus{left:0}
+
+.nav{position:sticky;top:0;z-index:100;height:var(--nav-h);display:flex;align-items:center;
+  background:color-mix(in srgb,var(--paper) 80%,transparent);
+  backdrop-filter:saturate(180%) blur(22px);box-shadow:0 1px 0 var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  width:min(1400px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){.nav-in{width:min(1400px,100% - 32px)}}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none}
+.brand img{display:block;width:auto}
+.brand .mk{height:30px}.brand .wd{height:14px}
+.brand img{filter:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand img{filter:none}}
+:root[data-theme="dark"] .brand img{filter:none}
+@media (max-width:430px){.brand .mk{height:26px}.brand .wd{height:12px}}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--display);font-weight:600;
+  font-size:14px;padding:10px 20px;border-radius:999px;border:1px solid transparent;
+  text-decoration:none;cursor:pointer;transition:transform .22s,opacity .22s,border-color .22s}
+.btn:active{transform:scale(.97)}
+.btn-fill{background:var(--glass);color:var(--glass-ink)}
+.btn-fill:hover{opacity:.84}
+.btn-ghost{border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)}
+
+header.top{padding:clamp(44px,6vw,86px) 0 clamp(26px,3vw,40px);text-align:center}
+.eyebrow{font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-2);margin:0 0 16px}
+header.top h1{font-size:clamp(34px,6vw,72px)}
+header.top p{margin:18px auto 0;max-width:56ch;color:var(--ink-2);font-weight:300;
+  font-size:clamp(16px,1.8vw,19px)}
+.count{font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;
+  padding-bottom:40px}
+@media (max-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}}
+.grid button{padding:0;border:0;background:var(--glass-soft);border-radius:12px;overflow:hidden;
+  cursor:pointer;aspect-ratio:4/3;display:block;width:100%;
+  transition:transform .4s cubic-bezier(.2,.7,.3,1),box-shadow .4s}
+.grid button:hover{transform:translateY(-4px);box-shadow:0 12px 36px -12px rgba(12,19,17,.3);z-index:2}
+.grid img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.3,1)}
+.grid button:hover img{transform:scale(1.07)}
+.more{display:flex;justify-content:center;padding:10px 0 70px}
+.sentinel{height:1px}
+
+.lb{position:fixed;inset:0;z-index:300;background:rgba(6,10,9,.95);display:none;
+  align-items:center;justify-content:center;padding:clamp(16px,4vw,56px);backdrop-filter:blur(8px)}
+.lb.open{display:flex;animation:f .25s ease both}
+@keyframes f{from{opacity:0}to{opacity:1}}
+.lb figure{margin:0;max-width:min(1200px,100%);display:flex;flex-direction:column;gap:12px}
+.lb img{max-height:calc(100svh - 150px);width:auto;max-width:100%;object-fit:contain;
+  border-radius:10px;margin-inline:auto;animation:z .35s cubic-bezier(.16,.84,.34,1) both}
+@keyframes z{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.lb figcaption{color:rgba(255,255,255,.75);font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+.lb-btn{position:absolute;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);
+  color:#fff;width:46px;height:46px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  transition:background-color .2s,transform .2s}
+.lb-btn:hover{background:rgba(255,255,255,.28);transform:scale(1.07)}
+.lb-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lb-prev{left:clamp(10px,2vw,28px);top:50%;translate:0 -50%}
+.lb-next{right:clamp(10px,2vw,28px);top:50%;translate:0 -50%}
+.lb-close{right:clamp(10px,2vw,28px);top:clamp(10px,2vw,28px)}
+
+footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:var(--ink-2);text-align:center}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.grid button,.grid img{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#grid">Skip to the photographs</a>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html" aria-label="3D Splashback home">
+      <img class="mk" src="assets/logo-mark.png" alt="" aria-hidden="true">
+      <img class="wd" src="assets/logo-word.png" alt="3D Splashback">
+    </a>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="btn btn-ghost" href="index.html">Back to the site</a>
+      <a class="btn btn-fill" href="index.html#contact">Get a quote</a>
+    </div>
+  </div>
+</nav>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Our work</p>
+    <h1>Every kitchen, one wall at a time.</h1>
+    <p><span class="count" id="total">0</span> photographs of splashbacks we have measured, made and fitted. Click any one to see it full size.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+  <div class="sentinel" id="sentinel"></div>
+  <div class="more"><button class="btn btn-ghost" id="moreBtn" type="button">Show more photographs</button></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    3D Splashback &middot; Drumree, Co. Meath &middot;
+    <a href="tel:+353852756153">+353 85 275 6153</a> &middot;
+    <a href="index.html">Back to the site</a>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photograph">
+  <button class="lb-btn lb-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="lb-btn lb-prev" id="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="lb-btn lb-next" id="lbNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<script>
+var PAGE = 60, shown = 0, items = [];
+var grid = document.getElementById('grid'), moreBtn = document.getElementById('moreBtn');
+
+function render(n){
+  var frag = document.createDocumentFragment();
+  for (var i = shown; i < Math.min(shown + n, items.length); i++){
+    var it = items[i];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-i', i);
+    b.setAttribute('aria-label', 'Photograph ' + (i + 1) + ' of ' + items.length);
+    var im = document.createElement('img');
+    im.src = 'gallery/t/' + it.f + '.jpg';
+    im.loading = 'lazy';
+    im.decoding = 'async';
+    im.alt = 'Glass splashback fitted in a kitchen, photograph ' + (i + 1);
+    b.appendChild(im);
+    frag.appendChild(b);
+  }
+  grid.appendChild(frag);
+  shown = Math.min(shown + n, items.length);
+  moreBtn.style.display = shown >= items.length ? 'none' : '';
+}
+
+fetch('gallery/index.json').then(function(r){ return r.json(); }).then(function(data){
+  items = data;
+  document.getElementById('total').textContent = items.length;
+  render(PAGE);
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      if (es[0].isIntersecting && shown < items.length) render(PAGE);
+    }, {rootMargin: '600px'});
+    io.observe(document.getElementById('sentinel'));
+  }
+}).catch(function(){
+  grid.innerHTML = '<p style="color:var(--ink-2)">The photographs could not be loaded. Please refresh the page.</p>';
+});
+moreBtn.addEventListener('click', function(){ render(PAGE); });
+
+/* lightbox */
+var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'),
+    lbCap = document.getElementById('lbCap'), idx = 0, lastFocus = null;
+function show(i){
+  idx = (i + items.length) % items.length;
+  lbImg.src = 'gallery/f/' + items[idx].f + '.jpg';
+  lbImg.alt = 'Glass splashback fitted in a kitchen, photograph ' + (idx + 1);
+  lbCap.textContent = (idx + 1) + ' of ' + items.length;
+  [idx - 1, idx + 1].forEach(function(j){           /* preload the neighbours */
+    var k = (j + items.length) % items.length;
+    if (items[k]) new Image().src = 'gallery/f/' + items[k].f + '.jpg';
+  });
+}
+grid.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-i]');
+  if (!b) return;
+  lastFocus = b;
+  show(+b.getAttribute('data-i'));
+  lb.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('lbClose').focus();
+});
+function close(){
+  lb.classList.remove('open');
+  document.body.style.overflow = '';
+  if (lastFocus) lastFocus.focus();
+}
+document.getElementById('lbClose').addEventListener('click', close);
+document.getElementById('lbPrev').addEventListener('click', function(){ show(idx - 1); });
+document.getElementById('lbNext').addEventListener('click', function(){ show(idx + 1); });
+lb.addEventListener('click', function(e){ if (e.target === lb || e.target.tagName === 'FIGURE') close(); });
+addEventListener('keydown', function(e){
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') close();
+  if (e.key === 'ArrowRight') show(idx + 1);
+  if (e.key === 'ArrowLeft') show(idx - 1);
+});
+</script>
+</body>
+</html>
