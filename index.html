@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Splashback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: full-bleed photography bands alternating with tight centred type; one horizontal finish rail; glass-edge green as the single accent. */
+:root{
+  --ink:#0c1311;
+  --ink-2:#5c6b67;
+  --paper:#f4f6f5;
+  --surface:#ffffff;
+  --glass:#0c1311;          /* accent is ink on paper, white on dark: no hue, nothing to clash */
+  --glass-ink:#ffffff;      /* text that sits on the accent */
+  --glass-soft:#ebeeed;
+  --line:rgba(12,19,17,.12);
+  --shadow:0 1px 2px rgba(12,19,17,.05), 0 12px 40px -12px rgba(12,19,17,.18);
+  --display:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --body:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --nav-h:60px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#eef2f0;
+    --ink-2:#9aa8a4;
+    --paper:#0b100f;
+    --surface:#141a19;
+    --glass:#ffffff;
+    --glass-ink:#0c1311;
+    --glass-soft:rgba(255,255,255,.10);
+    --line:rgba(238,242,240,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 48px -16px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#eef2f0;
+  --ink-2:#9aa8a4;
+  --paper:#0b100f;
+  --surface:#141a19;
+  --glass:#ffffff;
+  --glass-ink:#0c1311;
+  --glass-soft:rgba(255,255,255,.10);
+  --line:rgba(238,242,240,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 48px -16px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--body);font-weight:400;font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--glass);outline-offset:3px;border-radius:4px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){.wrap{width:min(1200px,100% - 32px)}}
+.eyebrow{
+  font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-2);margin:0 0 18px
+}
+.lede{font-size:clamp(17px,1.9vw,20px);line-height:1.55;color:var(--ink-2);max-width:62ch;font-weight:300}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);padding:12px 18px;z-index:200;border-radius:0 0 8px 0}
+.skip:focus{left:0}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:9px;font-family:var(--display);font-weight:600;
+  font-size:15px;letter-spacing:-.01em;padding:13px 24px;border-radius:999px;border:1px solid transparent;
+  text-decoration:none;cursor:pointer;transition:transform .22s cubic-bezier(.2,.7,.3,1),background-color .22s,color .22s,border-color .22s;
+}
+.btn:active{transform:scale(.97)}
+.btn-fill{background:var(--glass);color:var(--glass-ink)}
+.btn-fill:hover{opacity:.82}
+/* over photography the filled button goes white, so the accent stays light and clean */
+.hero .btn-fill,.nav:not(.solid) .btn-fill{background:#fff;color:#0c1311}
+.hero .btn-fill:hover,.nav:not(.solid) .btn-fill:hover{opacity:.88}
+.btn-ghost{border-color:var(--line);color:var(--ink);background:transparent}
+.btn-ghost:hover{border-color:var(--ink);background:var(--surface)}
+.btn-light{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35);backdrop-filter:blur(10px)}
+.btn-light:hover{background:#fff;color:#0c1311}
+.btn .arw{transition:transform .22s cubic-bezier(.2,.7,.3,1)}
+.btn:hover .arw{transform:translateX(4px)}
+
+/* ---------- nav ---------- */
+.nav{
+  position:fixed;inset:0 0 auto 0;z-index:100;height:var(--nav-h);
+  display:flex;align-items:center;
+  transition:background-color .35s ease,box-shadow .35s ease,backdrop-filter .35s ease;
+}
+.nav.solid{
+  background:color-mix(in srgb,var(--paper) 78%,transparent);
+  backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+  box-shadow:0 1px 0 var(--line);
+}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(1200px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){.nav-in{width:min(1200px,100% - 32px)}}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;flex:none}
+.brand img{display:block;width:auto;transition:filter .35s ease}
+.brand .mk{height:30px}
+.brand .wd{height:14px}
+/* the logo ships white, for the hero it sits over; flip it to ink once the bar goes solid in light mode */
+.nav.solid .brand img{filter:invert(1)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .nav.solid .brand img{filter:none}
+}
+:root[data-theme="dark"] .nav.solid .brand img{filter:none}
+@media (max-width:430px){
+  .brand .mk{height:26px}
+  .brand .wd{height:12px}
+}
+.nav .links{display:flex;gap:30px;align-items:center}
+.nav .links a{
+  font-size:14.5px;font-weight:500;text-decoration:none;color:var(--ink);opacity:.72;
+  transition:opacity .2s;position:relative;padding:4px 0;
+}
+.nav .links a:hover{opacity:1}
+.nav .links a::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--glass);
+  transform:scaleX(0);transform-origin:left;transition:transform .25s cubic-bezier(.2,.7,.3,1)
+}
+.nav .links a:hover::after{transform:scaleX(1)}
+/* over the hero the bar is transparent, so the links go white with the logo */
+.nav:not(.solid) .links a,
+.nav:not(.solid) .nav-phone,
+.nav:not(.solid) .burger{color:#fff}
+.nav:not(.solid) .links a{opacity:.86;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.nav:not(.solid) .links a:hover{opacity:1}
+.nav:not(.solid) .nav-phone{text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.nav-cta{display:flex;align-items:center;gap:14px;flex:none}
+.nav-phone{font-size:14.5px;font-weight:500;text-decoration:none;white-space:nowrap}
+.nav .btn{padding:9px 18px;font-size:14px}
+.burger{display:none;background:none;border:0;padding:8px;cursor:pointer;color:var(--ink)}
+.burger span{display:block;width:20px;height:1.8px;background:currentColor;border-radius:2px;transition:transform .3s,opacity .3s}
+.burger span+span{margin-top:5px}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.8px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.8px) rotate(-45deg)}
+@media (max-width:900px){
+  .nav .links,.nav-phone{display:none}
+  .burger{display:block}
+}
+.drawer{
+  position:fixed;top:var(--nav-h);left:0;right:0;z-index:99;background:var(--surface);
+  border-bottom:1px solid var(--line);padding:8px 0 20px;display:none;
+}
+.drawer.open{display:block;animation:drop .3s cubic-bezier(.2,.7,.3,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.drawer a{
+  display:block;padding:14px 0;text-decoration:none;font-family:var(--display);
+  font-weight:600;font-size:19px;letter-spacing:-.03em;border-bottom:1px solid var(--line)
+}
+.drawer a:last-of-type{border-bottom:0}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:min(88svh,820px);display:flex;align-items:center;overflow:hidden;background:#0c1311}
+.hero-img{position:absolute;inset:0}
+.hero-img img{width:100%;height:100%;object-fit:cover;object-position:center 52%}
+.hero-img::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(8,14,12,.62) 0%,rgba(8,14,12,.18) 34%,rgba(8,14,12,.30) 62%,rgba(8,14,12,.86) 100%);
+}
+.hero-in{position:relative;z-index:2;padding:calc(var(--nav-h) + 28px) 0 clamp(44px,6vw,76px);color:#fff;width:min(1200px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){.hero-in{width:min(1200px,100% - 32px)}}
+.hero-in{text-align:center}
+.hero h1{
+  font-size:clamp(44px,8.2vw,104px);font-weight:800;color:#fff;max-width:17ch;
+  letter-spacing:-.045em;line-height:.94;margin-inline:auto;
+}
+.hero .sub{margin:22px auto 0;max-width:48ch;color:rgba(255,255,255,.88);font-size:clamp(16px,1.8vw,19px);font-weight:300;line-height:1.55}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;justify-content:center}
+.hero-note{
+  margin-top:30px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.55);font-family:var(--display);font-weight:600
+}
+.hero .eyebrow{color:rgba(255,255,255,.72);margin-bottom:16px}
+.fade-up{animation:fadeUp .9s cubic-bezier(.16,.84,.34,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.16s}.d3{animation-delay:.28s}.d4{animation-delay:.4s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.scroll-cue{
+  position:absolute;left:50%;bottom:16px;z-index:3;translate:-50% 0;width:1px;height:38px;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.8));
+}
+.scroll-cue::after{content:"";position:absolute;inset:0;background:inherit;animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%{transform:translateY(-100%);opacity:0}40%{opacity:1}100%{transform:translateY(100%);opacity:0}}
+
+/* ---------- spec strip ---------- */
+.specs{background:var(--surface);border-bottom:1px solid var(--line)}
+.specs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+@media (max-width:820px){.specs-grid{grid-template-columns:1fr}}
+.spec{padding:clamp(34px,4.4vw,56px) clamp(22px,3vw,44px);border-right:1px solid var(--line);text-align:center}
+.spec:last-child{border-right:0}
+@media (max-width:820px){.spec{border-right:0;border-bottom:1px solid var(--line)}.spec:last-child{border-bottom:0}}
+.spec .n{font-family:var(--display);font-size:12px;font-weight:600;color:var(--glass);letter-spacing:.14em;display:block;margin-bottom:16px}
+.spec h3{font-size:clamp(21px,2.3vw,27px);margin-bottom:11px}
+.spec p{color:var(--ink-2);font-size:15.5px;font-weight:300;line-height:1.6;max-width:34ch;margin-inline:auto}
+
+/* ---------- sections ---------- */
+section{scroll-margin-top:calc(var(--nav-h) + 12px)}
+.pad{padding-block:clamp(72px,10vw,132px)}
+.head{max-width:64ch;margin:0 auto clamp(38px,4.8vw,62px);text-align:center}
+.head h2{font-size:clamp(32px,5.2vw,62px);margin-bottom:18px}
+.head .lede{margin-inline:auto}
+.reveal{transition:opacity .75s cubic-bezier(.16,.84,.34,1),transform .75s cubic-bezier(.16,.84,.34,1)}
+html.js-anim .reveal{transform:translateY(24px)}
+html.js-anim .reveal.in{transform:none}
+
+/* children of a stagger grid arrive one after another */
+html.js-anim .stagger > *{transform:translateY(26px);transition:transform .8s cubic-bezier(.16,.84,.34,1)}
+html.js-anim .stagger.in > *{transform:none}
+html.js-anim .stagger.in > *:nth-child(1){transition-delay:.00s}
+html.js-anim .stagger.in > *:nth-child(2){transition-delay:.07s}
+html.js-anim .stagger.in > *:nth-child(3){transition-delay:.14s}
+html.js-anim .stagger.in > *:nth-child(4){transition-delay:.21s}
+html.js-anim .stagger.in > *:nth-child(5){transition-delay:.28s}
+html.js-anim .stagger.in > *:nth-child(6){transition-delay:.35s}
+html.js-anim .stagger.in > *:nth-child(7){transition-delay:.42s}
+html.js-anim .stagger.in > *:nth-child(8){transition-delay:.49s}
+html.js-anim .stagger.in > *:nth-child(9){transition-delay:.56s}
+html.js-anim .stagger.in > *:nth-child(10){transition-delay:.63s}
+html.js-anim .stagger.in > *:nth-child(11){transition-delay:.70s}
+html.js-anim .stagger.in > *:nth-child(12){transition-delay:.77s}
+
+/* scroll progress hairline under the bar */
+.progress{
+  position:fixed;top:0;left:0;height:2px;width:100%;z-index:101;transform:scaleX(0);
+  transform-origin:0 50%;background:var(--ink);opacity:.9;will-change:transform
+}
+:root[data-theme="dark"] .progress{background:#fff}
+
+/* hero: slow settle on load, parallax on the wrapper */
+.hero-img{will-change:transform}
+.hero-img img{animation:settle 2.2s cubic-bezier(.16,.84,.34,1) both}
+@keyframes settle{from{transform:scale(1.09)}to{transform:scale(1)}}
+
+/* nav links drift in on load */
+.nav .links a{animation:navIn .7s cubic-bezier(.16,.84,.34,1) both}
+.nav .links a:nth-child(1){animation-delay:.30s}
+.nav .links a:nth-child(2){animation-delay:.36s}
+.nav .links a:nth-child(3){animation-delay:.42s}
+.nav .links a:nth-child(4){animation-delay:.48s}
+.nav .links a:nth-child(5){animation-delay:.54s}
+@keyframes navIn{from{transform:translateY(-7px)}to{transform:none}}
+
+/* band photograph drifts as you pass it */
+.band-img{will-change:transform}
+
+/* finish cards tilt up very slightly under the pointer */
+.card{will-change:transform}
+.card-img{position:relative}
+.card-img::after{
+  content:"";position:absolute;inset:0;opacity:0;transition:opacity .45s ease;
+  background:linear-gradient(200deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%)
+}
+.card:hover .card-img::after{opacity:1}
+
+/* gallery tiles lift as a group */
+.gal button{will-change:transform;transition:transform .45s cubic-bezier(.2,.7,.3,1),box-shadow .45s}
+.gal button:hover{transform:translateY(-5px);box-shadow:var(--shadow);z-index:2}
+
+/* counters line up without reflowing */
+.band-stats b{min-height:1.05em}
+
+@media (prefers-reduced-motion:reduce){
+  html.js-anim .stagger > *{transform:none;transition:none}
+  .hero-img img,.nav .links a{animation:none}
+  .progress{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html.js-anim .reveal{transform:none}
+  .fade-up{animation:none}
+  .scroll-cue{display:none}
+}
+
+/* ---------- finish rail ---------- */
+.rail-top{display:flex;flex-direction:column;align-items:center;gap:26px;margin-bottom:34px}
+.rail-nav{display:flex;gap:9px;flex:none;justify-content:center}
+.rail-nav button{
+  width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;
+  transition:background-color .2s,border-color .2s,opacity .2s,transform .2s
+}
+.rail-nav button:hover:not(:disabled){border-color:var(--ink);transform:scale(1.06)}
+.rail-nav button:disabled{opacity:.3;cursor:default}
+.rail-nav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{
+  display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;
+  scroll-padding-left:max(24px,calc((100vw - 1200px)/2));
+  padding:4px max(24px,calc((100vw - 1200px)/2)) 28px;margin-inline:calc(50% - 50vw);
+  scrollbar-width:none;-webkit-overflow-scrolling:touch
+}
+.rail::-webkit-scrollbar{display:none}
+.card{
+  scroll-snap-align:start;flex:0 0 clamp(250px,30vw,340px);min-width:0;
+  background:var(--surface);border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  display:flex;flex-direction:column;text-align:left;padding:0;cursor:pointer;color:inherit;font:inherit;
+  transition:transform .4s cubic-bezier(.2,.7,.3,1),box-shadow .4s,border-color .3s
+}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:transparent}
+.card-img{aspect-ratio:4/3;overflow:hidden;background:var(--glass-soft)}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.3,1)}
+.card:hover .card-img img{transform:scale(1.055)}
+.card-b{padding:22px 22px 26px;display:flex;flex-direction:column;gap:7px;flex:1;text-align:center}
+.card-b h3{font-size:20px}
+.card-b p{font-size:14.5px;color:var(--ink-2);font-weight:300;line-height:1.55}
+.card-b .more{justify-content:center}
+.card-b .more{
+  margin-top:auto;padding-top:14px;font-family:var(--display);font-weight:600;font-size:13.5px;
+  color:var(--glass);display:inline-flex;align-items:center;gap:6px
+}
+
+/* ---------- dark band ---------- */
+.band{position:relative;overflow:hidden;background:#0a0f0e;color:#fff}
+.band-img{position:absolute;inset:0}
+.band-img img{width:100%;height:100%;object-fit:cover;opacity:.46}
+.band-in{position:relative;z-index:2;padding-block:clamp(84px,12vw,170px)}
+.band-in{text-align:center}
+.band h2{font-size:clamp(32px,5.6vw,68px);color:#fff;max-width:17ch;margin-inline:auto}
+.band p{color:rgba(255,255,255,.8);max-width:56ch;margin:22px auto 0;font-weight:300;font-size:clamp(16px,1.8vw,19px)}
+.band .eyebrow{color:rgba(255,255,255,.72)}
+.band .acts{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.band-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(28px,5vw,64px);margin-top:clamp(44px,6vw,72px);padding-top:30px;border-top:1px solid rgba(255,255,255,.2)}
+.band-stats div{min-width:130px;text-align:center}
+.band-stats b{display:block;font-family:var(--display);font-size:clamp(26px,3.4vw,40px);font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.band-stats span{font-size:13.5px;color:rgba(255,255,255,.65)}
+
+/* ---------- gallery ---------- */
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:980px){.gal{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.gal{grid-template-columns:1fr}}
+.gal button{
+  padding:0;border:0;background:var(--glass-soft);border-radius:14px;overflow:hidden;cursor:pointer;
+  position:relative;aspect-ratio:4/3;display:block;width:100%
+}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.3,1)}
+.gal button:hover img{transform:scale(1.06)}
+.gal .cap{
+  position:absolute;inset:auto 0 0 0;padding:28px 16px 14px;color:#fff;font-size:13.5px;font-weight:500;
+  text-align:left;background:linear-gradient(transparent,rgba(6,11,10,.78));
+  opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s
+}
+.gal button:hover .cap,.gal button:focus-visible .cap{opacity:1;transform:none}
+
+/* lightbox */
+.lb{
+  position:fixed;inset:0;z-index:300;background:rgba(6,10,9,.94);display:none;
+  align-items:center;justify-content:center;padding:clamp(16px,4vw,56px);
+  backdrop-filter:blur(8px)
+}
+.lb.open{display:flex;animation:lbin .28s ease both}
+@keyframes lbin{from{opacity:0}to{opacity:1}}
+.lb figure{margin:0;max-width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px}
+.lb img{max-height:calc(100svh - 150px);width:auto;max-width:100%;object-fit:contain;border-radius:10px;margin-inline:auto;animation:lbz .36s cubic-bezier(.16,.84,.34,1) both}
+@keyframes lbz{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.lb figcaption{color:rgba(255,255,255,.78);font-size:14px;text-align:center}
+.lb-btn{
+  position:absolute;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.26);color:#fff;
+  width:46px;height:46px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  transition:background-color .2s,transform .2s
+}
+.lb-btn:hover{background:rgba(255,255,255,.26);transform:scale(1.07)}
+.lb-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lb-prev{left:clamp(10px,2vw,28px);top:50%;translate:0 -50%}
+.lb-next{right:clamp(10px,2vw,28px);top:50%;translate:0 -50%}
+.lb-close{right:clamp(10px,2vw,28px);top:clamp(10px,2vw,28px)}
+
+/* ---------- measure tool ---------- */
+.tool{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,3.4vw,48px);align-items:start}
+@media (max-width:900px){.tool{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(24px,3.2vw,38px)}
+.field{margin-bottom:20px}
+.field label{display:block;font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.02em;margin-bottom:8px}
+.field .hint{font-weight:400;color:var(--ink-2);letter-spacing:0;font-family:var(--body);font-size:12.5px}
+input[type="number"],select,textarea,input[type="text"]{
+  width:100%;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
+  color:var(--ink);font-family:var(--body);font-size:16px;transition:border-color .2s,background-color .2s
+}
+input:focus,select:focus,textarea:focus{border-color:var(--glass);outline:none;background:var(--surface)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.piece{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:var(--paper)}
+.piece-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.piece-top b{font-family:var(--display);font-size:13.5px;letter-spacing:.02em}
+.piece-del{background:none;border:0;color:var(--ink-2);cursor:pointer;font-size:13px;padding:4px 6px;text-decoration:underline}
+.piece-del:hover{color:#c0392b}
+.readout{position:sticky;top:calc(var(--nav-h) + 20px)}
+.readout .big{
+  font-family:var(--display);font-weight:800;font-size:clamp(42px,6vw,66px);letter-spacing:-.05em;
+  font-variant-numeric:tabular-nums;line-height:1
+}
+.readout .unit{font-size:.4em;font-weight:600;color:var(--ink-2);letter-spacing:-.02em}
+.rows{margin:24px 0;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.rows div span:first-child{color:var(--ink-2)}
+.rows div span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
+.note{font-size:13.5px;color:var(--ink-2);line-height:1.55;margin-top:4px}
+.summary{
+  width:100%;min-height:124px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;resize:vertical
+}
+.tool-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.copied{font-size:13.5px;color:var(--glass);font-weight:600;align-self:center}
+
+/* ---------- how ---------- */
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:820px){.ways{grid-template-columns:1fr}}
+.way{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.way img{aspect-ratio:16/10;object-fit:cover;width:100%}
+.way-b{padding:clamp(24px,2.8vw,34px);display:flex;flex-direction:column;gap:12px;flex:1;text-align:center}
+.way-b .lede{margin-inline:auto}
+.way ol{text-align:left;max-width:40ch;margin-inline:auto}
+.way-b h3{font-size:clamp(22px,2.6vw,30px)}
+.way ol{margin:8px 0 0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:11px}
+.way ol li{counter-increment:s;padding-left:34px;position:relative;font-size:15px;color:var(--ink-2);font-weight:300;line-height:1.5}
+.way ol li::before{
+  content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;
+  background:var(--glass-soft);color:var(--glass);display:grid;place-items:center;
+  font-family:var(--display);font-size:11.5px;font-weight:700
+}
+
+/* ---------- reviews ---------- */
+.revs{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media (max-width:820px){.revs{grid-template-columns:1fr}}
+.rev{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(24px,3vw,34px);display:flex;flex-direction:column;gap:16px}
+.stars{display:flex;gap:3px;color:var(--glass)}
+.stars svg{width:15px;height:15px;fill:currentColor}
+.rev blockquote{margin:0;font-size:clamp(16px,1.8vw,18.5px);line-height:1.6;font-weight:300}
+.rev{text-align:center}
+.rev .stars{justify-content:center}
+.rev .who{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:6px;justify-content:center;text-align:left}
+.avatar{
+  width:38px;height:38px;border-radius:50%;background:var(--glass-soft);color:var(--glass);flex:none;
+  display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.02em
+}
+.rev .who b{font-family:var(--display);font-size:14.5px;font-weight:600;display:block}
+.rev .who span{font-size:13px;color:var(--ink-2)}
+
+/* ---------- faq ---------- */
+.faq{max-width:840px;margin-inline:auto}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{
+  cursor:pointer;list-style:none;padding:22px 44px 22px 0;position:relative;
+  font-family:var(--display);font-weight:600;font-size:clamp(17px,2vw,20.5px);letter-spacing:-.02em
+}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{
+  content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;margin-top:-6px;
+  border-right:1.8px solid var(--ink-2);border-bottom:1.8px solid var(--ink-2);
+  transform:rotate(45deg);transition:transform .3s cubic-bezier(.2,.7,.3,1);transform-origin:center
+}
+.faq details[open] summary::after{transform:rotate(-135deg)}
+.faq summary:hover{color:var(--glass)}
+.faq .ans{padding:0 44px 26px 0;color:var(--ink-2);font-weight:300;line-height:1.65;max-width:68ch}
+.faq details[open] .ans{animation:fadeUp .4s cubic-bezier(.16,.84,.34,1) both}
+
+/* ---------- contact ---------- */
+.contact{background:var(--surface);border-top:1px solid var(--line)}
+.c-head{text-align:center;max-width:62ch;margin-inline:auto}
+.c-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;justify-content:center}
+.c-list{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  margin-top:clamp(50px,6vw,78px);border-top:1px solid var(--line)
+}
+@media (max-width:900px){.c-list{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.c-list{grid-template-columns:1fr}}
+.c-item{
+  display:flex;flex-direction:column;gap:9px;padding:30px 20px;text-align:center;
+  border-right:1px solid var(--line)
+}
+.c-item:last-child{border-right:0}
+@media (max-width:900px){
+  .c-item:nth-child(2n){border-right:0}
+  .c-item:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (max-width:520px){
+  .c-item{border-right:0;border-bottom:1px solid var(--line)}
+  .c-item:last-child{border-bottom:0}
+}
+.c-item .k{font-family:var(--display);font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.c-item .v{font-size:15.5px;line-height:1.55}
+.c-item .v a{text-decoration:none;border-bottom:1px solid var(--line);transition:border-color .2s}
+.c-item .v a:hover{border-color:var(--glass);color:var(--glass)}
+.c-item .v small{display:block;color:var(--ink-2);font-size:13.5px;margin-top:3px}
+footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:var(--ink-2)}
+.f-in{display:flex;flex-wrap:wrap;gap:14px 26px;justify-content:center;align-items:center;flex-direction:column;text-align:center}
+.f-in a{text-decoration:none}
+.f-in a:hover{color:var(--glass)}
+.f-links{display:flex;gap:22px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<nav class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="3D Splashback home">
+      <img class="mk" src="assets/logo-mark.png" alt="" aria-hidden="true">
+      <img class="wd" src="assets/logo-word.png" alt="3D Splashback">
+    </a>
+    <div class="links">
+      <a href="#finishes">Finishes</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#measure">Measure up</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a class="nav-phone" href="tel:+353852756153">+353 85 275 6153</a>
+      <a class="btn btn-fill" href="#contact">Get a quote</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="drawer" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+<div class="drawer" id="drawer">
+  <div class="wrap">
+    <a href="#finishes">Finishes</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#measure">Measure up</a>
+    <a href="#how">How it works</a>
+    <a href="#faq">FAQ</a>
+    <a href="#contact">Get a quote</a>
+    <a href="tel:+353852756153">+353 85 275 6153</a>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="hero-img"><img src="assets/hero.jpg" alt="Kitchen with a printed glass splashback showing foliage over pale marble, running the full width behind the hob" fetchpriority="high"></div>
+  <div class="hero-in">
+    <p class="eyebrow fade-up d1">Dublin &middot; Meath &middot; All Ireland</p>
+    <h1 class="fade-up d2">One sheet of glass. No grout lines.</h1>
+    <p class="sub fade-up d3">We make and fit 6&nbsp;mm toughened glass splashbacks &mdash; printed, painted, mirrored or sparkled &mdash; measured to your kitchen to the millimetre.</p>
+    <div class="acts fade-up d4">
+      <a class="btn btn-fill" href="#finishes">See the finishes <span class="arw">&rarr;</span></a>
+      <a class="btn btn-light" href="#measure">Measure your wall</a>
+    </div>
+    <p class="hero-note fade-up d4">Made in Co. Meath &nbsp;&middot;&nbsp; Fitted across Ireland</p>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+
+  <section class="specs" aria-label="Why glass">
+    <div class="wrap">
+      <div class="specs-grid reveal stagger">
+        <div class="spec">
+          <span class="n">01</span>
+          <h3>Won&rsquo;t fade</h3>
+          <p>UV printed directly onto the back of the glass, so the image is sealed under 6&nbsp;mm and never wears off the surface.</p>
+        </div>
+        <div class="spec">
+          <span class="n">02</span>
+          <h3>Stronger than granite</h3>
+          <p>Fully toughened safety glass, heat resistant to around 400&nbsp;&deg;C. It sits behind a gas hob without complaint.</p>
+        </div>
+        <div class="spec">
+          <span class="n">03</span>
+          <h3>Wipes clean</h3>
+          <p>One continuous surface. Nothing to scrub, nothing to re-grout, no seams for grease to sit in.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="finishes">
+    <div class="wrap">
+      <div class="rail-top reveal">
+        <div class="head" style="margin-bottom:0">
+          <p class="eyebrow">Seven finishes</p>
+          <h2>Pick the surface first.</h2>
+          <p class="lede">Every one is the same 6&nbsp;mm toughened glass underneath. What changes is what we put behind it.</p>
+        </div>
+        <div class="rail-nav">
+          <button id="railPrev" aria-label="Previous finishes"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button id="railNext" aria-label="More finishes"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="rail" id="rail" tabindex="0" role="group" aria-label="Glass finishes, scroll sideways">
+
+      <button class="card" data-img="assets/printed.jpg" data-cap="Printed glass &mdash; a New York skyline behind a navy kitchen">
+        <div class="card-img"><img src="assets/printed.jpg" alt="Navy kitchen with a printed glass splashback showing a lit New York skyline at night" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Printed glass</h3>
+          <p>Any photograph or artwork, printed to the millimetre of your wall. Landscapes, cities, your own picture.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/gradient.jpg" data-cap="Gradient &mdash; magenta into black behind a gloss kitchen">
+        <div class="card-img"><img src="assets/gradient.jpg" alt="Dark gloss kitchen with a magenta to black gradient glass splashback lit from above" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Gradient</h3>
+          <p>Two colours blended across the sheet. Looks its best with a strip of light above it.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/mirror.jpg" data-cap="Mirror &mdash; bronze tinted mirror behind a cream kitchen">
+        <div class="card-img"><img src="assets/mirror.jpg" alt="Cream kitchen with a tinted mirror splashback reflecting the room" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Mirror</h3>
+          <p>Clear, bronze, grey or antique. The trick for a narrow galley &mdash; it gives back the whole room.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/stripes.jpg" data-cap="Mirror stripes &mdash; banded mirror on a white kitchen">
+        <div class="card-img"><img src="assets/stripes.jpg" alt="White kitchen with a glass splashback banded in horizontal mirror stripes" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Mirror stripes</h3>
+          <p>Mirror laid in bands across painted glass. Quieter than a full mirror, and it hides fingerprints.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/crystal.jpg" data-cap="Crystal stone &mdash; copper sparkle behind a white kitchen">
+        <div class="card-img"><img src="assets/crystal.jpg" alt="White kitchen with a copper coloured sparkling crystal stone glass splashback" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Crystal stone</h3>
+          <p>Crushed stone and glitter set behind clear glass. It catches every light in the room.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/matt.jpg" data-cap="Painted glass &mdash; soft grey behind a cream kitchen">
+        <div class="card-img"><img src="assets/matt.jpg" alt="Cream kitchen with a plain painted glass splashback in a soft neutral tone" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Painted</h3>
+          <p>One flat colour, matched to your doors or your worktop. Thousands of shades, any RAL you bring us.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+      <button class="card" data-img="assets/swirl.jpg" data-cap="Matt finish &mdash; a soft grey swirl with no glare">
+        <div class="card-img"><img src="assets/swirl.jpg" alt="Light kitchen with a matt finish glass splashback in a soft grey swirl pattern" loading="lazy"></div>
+        <div class="card-b">
+          <h3>Matt finish</h3>
+          <p>The same glass with the shine taken off. For south-facing kitchens where gloss throws glare.</p>
+          <span class="more">View <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </button>
+
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="band-img"><img src="assets/art.jpg" alt="" aria-hidden="true" loading="lazy"></div>
+    <div class="band-in">
+      <div class="wrap">
+        <p class="eyebrow">Printed glass</p>
+        <h2>Any image you can name.</h2>
+        <p>Natural landscapes, abstract art, a photograph from your own camera &mdash; printed onto the back of the glass. Choose a picture and we build a visualisation of your kitchen before anything goes into production, so you see it on your own wall first.</p>
+        <div class="acts">
+          <a class="btn btn-light" href="#contact">Talk to us about an image <span class="arw">&rarr;</span></a>
+        </div>
+        <div class="band-stats" id="stats">
+          <div><b data-count="6" data-suffix="&nbsp;mm">6&nbsp;mm</b><span>Toughened safety glass</span></div>
+          <div><b data-count="400" data-suffix="&nbsp;&deg;C">400&nbsp;&deg;C</b><span>Heat resistance</span></div>
+          <div><b data-count="0" data-suffix="">0</b><span>Grout lines</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="gallery">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Fitted kitchens</p>
+        <h2>Work from Irish kitchens.</h2>
+        <p class="lede">Every splashback here was measured, made and fitted by us. Click any photograph to see it full size.</p>
+      </div>
+      <div class="gal reveal stagger" id="gal">
+        <button data-img="assets/marble.jpg" data-cap="Grey marble print behind the sink, with a brushed gold tap"><img src="assets/marble.jpg" alt="Kitchen with a grey marble printed glass splashback behind the sink" loading="lazy"><span class="cap">Marble print &middot; behind the sink</span></button>
+        <button data-img="assets/navy.jpg" data-cap="Mirror stripes across a navy shaker kitchen"><img src="assets/navy.jpg" alt="Navy shaker kitchen with mirror striped glass splashback" loading="lazy"><span class="cap">Mirror stripes &middot; navy shaker</span></button>
+        <button data-img="assets/tall.jpg" data-cap="Full height glass run between the worktop and the wall units"><img src="assets/tall.jpg" alt="Tall kitchen view with glass splashback running the full height to the wall units" loading="lazy"><span class="cap">Full height run</span></button>
+        <button data-img="assets/cream.jpg" data-cap="White marble print in a cream handleless kitchen"><img src="assets/cream.jpg" alt="Cream handleless kitchen with a white marble printed splashback" loading="lazy"><span class="cap">White marble &middot; cream kitchen</span></button>
+        <button data-img="assets/swirl.jpg" data-cap="Soft grey swirl, matt finish, no glare"><img src="assets/swirl.jpg" alt="Kitchen with a soft grey swirl matt glass splashback" loading="lazy"><span class="cap">Matt swirl</span></button>
+        <button data-img="assets/crystal.jpg" data-cap="Copper crystal stone, lit from under the wall units"><img src="assets/crystal.jpg" alt="Copper crystal stone sparkle splashback lit from above" loading="lazy"><span class="cap">Crystal stone &middot; copper</span></button>
+        <button data-img="assets/warm.jpg" data-cap="Warm lit cream kitchen with a full run of painted glass"><img src="assets/warm.jpg" alt="Cream kitchen under warm lighting with painted glass splashback" loading="lazy"><span class="cap">Painted &middot; warm white</span></button>
+        <button data-img="assets/detail.jpg" data-cap="Socket cut-outs made to the millimetre"><img src="assets/detail.jpg" alt="Close view of a glass splashback with sockets cut into the glass" loading="lazy"><span class="cap">Socket cut-outs</span></button>
+        <button data-img="assets/printed.jpg" data-cap="New York skyline printed behind a navy kitchen"><img src="assets/printed.jpg" alt="Navy kitchen with a New York skyline printed glass splashback" loading="lazy"><span class="cap">Printed skyline</span></button>
+        <button data-img="assets/gradient.jpg" data-cap="Magenta gradient in a dark gloss kitchen"><img src="assets/gradient.jpg" alt="Dark gloss kitchen with magenta gradient splashback" loading="lazy"><span class="cap">Gradient &middot; magenta</span></button>
+        <button data-img="assets/mirror.jpg" data-cap="Tinted mirror giving back the whole room"><img src="assets/mirror.jpg" alt="Cream kitchen with a tinted mirror splashback" loading="lazy"><span class="cap">Mirror &middot; tinted</span></button>
+        <button data-img="assets/stripes.jpg" data-cap="Mirror stripes across painted glass"><img src="assets/stripes.jpg" alt="White kitchen with mirror striped glass splashback" loading="lazy"><span class="cap">Mirror stripes</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="measure" style="background:var(--surface);border-block:1px solid var(--line)">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Measure up</p>
+        <h2>Work out your glass area.</h2>
+        <p class="lede">Add each run of wall you want covered. This gives you the area and a written summary you can send us &mdash; we price every kitchen on its own measurements, cut-outs and finish.</p>
+      </div>
+      <div class="tool">
+        <div class="panel reveal">
+          <div id="pieces"></div>
+          <button class="btn btn-ghost" id="addPiece" type="button">+ Add another run</button>
+
+          <div class="field" style="margin-top:28px">
+            <label for="finish">Finish</label>
+            <select id="finish">
+              <option>Printed glass</option>
+              <option>Gradient</option>
+              <option>Mirror</option>
+              <option>Mirror stripes</option>
+              <option>Crystal stone</option>
+              <option selected>Painted &mdash; one colour</option>
+              <option>Matt finish</option>
+              <option>Not sure yet</option>
+            </select>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="sockets">Socket / switch cut-outs <span class="hint">how many</span></label>
+              <input type="number" id="sockets" value="2" min="0" max="30" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="service">Service</label>
+              <select id="service">
+                <option selected>Measure &amp; fit</option>
+                <option>Assisted DIY</option>
+                <option>Advise me</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="county">Your county <span class="hint">so we know the travel</span></label>
+            <input type="text" id="county" placeholder="Dublin" autocomplete="address-level1">
+          </div>
+        </div>
+
+        <div class="readout reveal">
+          <div class="panel">
+            <p class="eyebrow" style="margin-bottom:12px">Total glass</p>
+            <div class="big"><span id="area">1.20</span><span class="unit"> m&sup2;</span></div>
+            <div class="rows" id="rows"></div>
+            <p class="note">Toughened glass is made to order, so the size, the number of cut-outs and the finish all move the price. Send these numbers over and we&rsquo;ll come back with an exact figure &mdash; there&rsquo;s no charge for the quote.</p>
+            <label for="summary" style="display:block;font-family:var(--display);font-weight:600;font-size:13px;margin:22px 0 8px">Your summary</label>
+            <textarea id="summary" class="summary" readonly aria-label="Measurement summary to send"></textarea>
+            <div class="tool-acts">
+              <button class="btn btn-fill" id="copyBtn" type="button">Copy summary</button>
+              <a class="btn btn-ghost" href="mailto:3dsplashbacks@gmail.com?subject=Splashback%20quote">Email it to us</a>
+              <span class="copied" id="copied" hidden>Copied</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="how">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Two ways to do it</p>
+        <h2>We fit it, or you do.</h2>
+      </div>
+      <div class="ways reveal stagger">
+        <div class="way">
+          <img src="assets/marble.jpg" alt="Fitted marble print glass splashback running behind a kitchen sink" loading="lazy">
+          <div class="way-b">
+            <h3>Measure &amp; fit</h3>
+            <p class="lede" style="font-size:15.5px">For a full run, an awkward corner, or anywhere the glass has to work around sockets and a window board.</p>
+            <ol>
+              <li>We come out and template the wall ourselves.</li>
+              <li>You choose the finish, and we send a visualisation of your kitchen.</li>
+              <li>The glass is toughened and cut to the template.</li>
+              <li>We fit it, take the sockets off and put them back on afterwards.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="way">
+          <img src="assets/detail.jpg" alt="Close view of a glass splashback edge and socket cut-out" loading="lazy">
+          <div class="way-b">
+            <h3>Assisted DIY</h3>
+            <p class="lede" style="font-size:15.5px">For one straightforward panel behind a hob or a sink, where you&rsquo;re happy to put it up yourself.</p>
+            <ol>
+              <li>You send us the measurements &mdash; the tool above gives you them.</li>
+              <li>We check them with you before anything is cut.</li>
+              <li>The glass arrives toughened, polished and ready.</li>
+              <li>You silicone it to the wall. We&rsquo;ll talk you through it.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="reviews" style="background:var(--surface);border-block:1px solid var(--line)">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Customers</p>
+        <h2>What people said after.</h2>
+      </div>
+      <div class="revs reveal stagger">
+        <div class="rev">
+          <div class="stars" aria-label="5 out of 5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg></div>
+          <blockquote>&ldquo;Excellent customer service. Turnaround time was very quick from enquiry to measurement and then to fitting. Time was taken to make sure every piece was placed perfectly and that we were happy with the finished result.&rdquo;</blockquote>
+          <div class="who"><span class="avatar">AH</span><span><b>Andrew R. Halls</b><span>Measure &amp; fit &middot; white glass</span></span></div>
+        </div>
+        <div class="rev">
+          <div class="stars" aria-label="5 out of 5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg></div>
+          <blockquote>&ldquo;The splashback arrived on time and to the exact dimensions required. A great splash of colour to the kitchen. Everyone who has seen it loves it.&rdquo;</blockquote>
+          <div class="who"><span class="avatar">LN</span><span><b>Larry Norman</b><span>Assisted DIY &middot; printed glass</span></span></div>
+        </div>
+        <div class="rev">
+          <div class="stars" aria-label="5 out of 5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg></div>
+          <blockquote>&ldquo;Fabulous job, great company to deal with. The lads are very professional. Definitely recommend them.&rdquo;</blockquote>
+          <div class="who"><span class="avatar">RO</span><span><b>Rebecca Olson</b><span>Measure &amp; fit</span></span></div>
+        </div>
+        <div class="rev">
+          <div class="stars" aria-label="5 out of 5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg></div>
+          <blockquote>&ldquo;Customer service was very good, as was communication. The order arrived well before the said date and I am very pleased with my purchase. Would definitely recommend.&rdquo;</blockquote>
+          <div class="who"><span class="avatar">TR</span><span><b>Tudor Peter Roswell</b><span>Assisted DIY</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="faq">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Questions</p>
+        <h2>Before you order.</h2>
+      </div>
+      <div class="faq reveal stagger">
+        <details open>
+          <summary>What exactly is a glass splashback?</summary>
+          <div class="ans">A single sheet of toughened glass fixed to the wall between your worktop and your wall units. It takes the heat, steam and splashes that would otherwise go into paint or grout. Most people run it behind the hob and the sink, but there&rsquo;s no reason to stop there &mdash; a full run across the whole wall is the same job.</div>
+        </details>
+        <details>
+          <summary>Can it go behind a gas hob?</summary>
+          <div class="ans">Yes. The glass is fully toughened and holds up to around 400&nbsp;&deg;C, well past what a domestic hob throws at the wall behind it. It&rsquo;s the standard place to put one.</div>
+        </details>
+        <details>
+          <summary>Does it have to be toughened?</summary>
+          <div class="ans">For a kitchen, yes &mdash; and we won&rsquo;t supply anything else. Toughening is what lets the glass take the heat and the knocks, and it&rsquo;s what makes it safe if it ever does break. Ordinary float glass behind a hob is not worth the saving.</div>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <div class="ans">It depends on the size, the finish and how many cut-outs the glass needs, so we quote each kitchen on its own measurements rather than off a price list. Use the measuring tool above, send us the numbers, and you&rsquo;ll have a figure back with no obligation. A plain painted panel behind a hob is the cheapest thing we make; a large printed run with several sockets is the dearest.</div>
+        </details>
+        <details>
+          <summary>What colours and images can I have?</summary>
+          <div class="ans">Any colour &mdash; bring us a RAL reference, a paint name, or a door sample and we&rsquo;ll match it. For printed glass you can choose from a stock image library, or send your own photograph as long as it&rsquo;s high enough resolution for the size of the wall. We&rsquo;ll build a visualisation of your kitchen with the image on it before anything is printed.</div>
+        </details>
+        <details>
+          <summary>How do I clean it?</summary>
+          <div class="ans">Warm soapy water and a soft cloth. Don&rsquo;t use anything abrasive, and keep bleach off it &mdash; it can mark the painted or printed back of the glass permanently. There&rsquo;s no grout, so there&rsquo;s nothing to scrub.</div>
+        </details>
+        <details>
+          <summary>How is it fixed to the wall?</summary>
+          <div class="ans">On a silicone adhesive, onto a clean, dry, reasonably flat wall. On a measure &amp; fit job we take the sockets and switches off first and put them back on over the glass afterwards, so the finish is continuous. On an assisted DIY panel we&rsquo;ll tell you exactly what you need and talk you through it.</div>
+        </details>
+        <details>
+          <summary>How long does it take?</summary>
+          <div class="ans">Toughened glass can&rsquo;t be cut after it&rsquo;s toughened, so everything is made to the final size from the start. Allow a couple of weeks from the day the template is taken to the day it goes on the wall. We&rsquo;ll give you the dates when we quote.</div>
+        </details>
+        <details>
+          <summary>Where do you cover?</summary>
+          <div class="ans">We&rsquo;re in Drumree, Co. Meath, and we fit across Dublin, Meath, Kildare and the rest of Ireland. The workshop is open by appointment &mdash; ring first and we&rsquo;ll have samples out for you.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact pad" id="contact">
+    <div class="wrap">
+      <div class="c-head reveal">
+        <p class="eyebrow">Get in touch</p>
+        <h2 style="font-size:clamp(32px,5.2vw,58px)">Tell us about your kitchen.</h2>
+        <p class="lede" style="margin:20px auto 0">We&rsquo;re glass splashback specialists and we&rsquo;ve fitted thousands of them. Send a photograph of the wall and a rough size and we&rsquo;ll tell you what&rsquo;s possible &mdash; the quote costs nothing.</p>
+        <div class="c-acts">
+          <a class="btn btn-fill" href="tel:+353852756153">Ring us <span class="arw">&rarr;</span></a>
+          <a class="btn btn-ghost" href="mailto:3dsplashbacks@gmail.com">Send an email</a>
+        </div>
+      </div>
+      <div class="c-list reveal stagger">
+        <div class="c-item">
+          <span class="k">Phone</span>
+          <span class="v"><a href="tel:+353852756153">+353 85 275 6153</a><small>WhatsApp on the same number</small></span>
+        </div>
+        <div class="c-item">
+          <span class="k">Email</span>
+          <span class="v"><a href="mailto:3dsplashbacks@gmail.com">3dsplashbacks@gmail.com</a></span>
+        </div>
+        <div class="c-item">
+          <span class="k">Workshop</span>
+          <span class="v">Unit 4, Merrywell Business Park,<br>Merrywell, Drumree, Co. Meath<small>By appointment only</small></span>
+        </div>
+        <div class="c-item">
+          <span class="k">Area</span>
+          <span class="v">Dublin, Meath, Kildare and nationwide</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap f-in">
+    <div>&copy; <span id="yr">2026</span> 3D Splashback &middot; Drumree, Co. Meath</div>
+    <div class="f-links">
+      <a href="#finishes">Finishes</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#faq">FAQ</a>
+      <a href="tel:+353852756153">+353 85 275 6153</a>
+    </div>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photograph">
+  <button class="lb-btn lb-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="lb-btn lb-prev" id="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="lb-btn lb-next" id="lbNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+document.documentElement.classList.add('js-anim');
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* ---- nav ---- */
+var nav = document.getElementById('nav');
+function onScroll(){ nav.classList.toggle('solid', window.scrollY > 24); }
+onScroll(); addEventListener('scroll', onScroll, {passive:true});
+
+var burger = document.getElementById('burger'), drawer = document.getElementById('drawer');
+burger.addEventListener('click', function(){
+  var open = burger.getAttribute('aria-expanded') === 'true';
+  burger.setAttribute('aria-expanded', String(!open));
+  drawer.classList.toggle('open', !open);
+});
+drawer.addEventListener('click', function(e){
+  if (e.target.tagName === 'A'){ drawer.classList.remove('open'); burger.setAttribute('aria-expanded','false'); }
+});
+
+/* ---- reveal on scroll ---- */
+var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var revealables = document.querySelectorAll('.reveal, .stagger');
+if (reduced || !('IntersectionObserver' in window)) {
+  revealables.forEach(function(el){ el.classList.add('in'); });
+} else {
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, {rootMargin:'0px 0px -8% 0px', threshold:0.05});
+  revealables.forEach(function(el){ io.observe(el); });
+  addEventListener('load', function(){
+    setTimeout(function(){ revealables.forEach(function(el){ el.classList.add('in'); }); }, 1800);
+  });
+}
+
+/* ---- scroll progress hairline ---- */
+var bar = document.getElementById('progress');
+function progress(){
+  var max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, scrollY / max) : 0) + ')';
+}
+
+/* ---- parallax on the two full-bleed photographs ---- */
+var heroImg = document.querySelector('.hero-img'),
+    bandImg = document.querySelector('.band-img'),
+    band = document.querySelector('.band');
+function parallax(){
+  if (reduced) return;
+  heroImg.style.transform = 'translate3d(0,' + (scrollY * 0.22) + 'px,0)';
+  var r = band.getBoundingClientRect();
+  if (r.bottom > 0 && r.top < innerHeight){
+    var t = (innerHeight - r.top) / (innerHeight + r.height);  // 0 -> 1 as it passes
+    bandImg.style.transform = 'translate3d(0,' + ((t - 0.5) * 70) + 'px,0) scale(1.14)';
+  }
+}
+var ticking = false;
+function onFrame(){
+  progress(); parallax(); ticking = false;
+}
+addEventListener('scroll', function(){
+  if (!ticking){ ticking = true; requestAnimationFrame(onFrame); }
+}, {passive:true});
+addEventListener('resize', onFrame);
+onFrame();
+
+/* ---- the three figures count up the first time they are seen ---- */
+(function(){
+  var stats = document.getElementById('stats');
+  if (!stats) return;
+  var nums = stats.querySelectorAll('[data-count]');
+  function run(){
+    nums.forEach(function(el){
+      var to = parseFloat(el.getAttribute('data-count')),
+          suf = el.getAttribute('data-suffix') || '',
+          dur = 1100, t0 = performance.now();
+      if (!to){ return; }
+      function tick(now){
+        var k = Math.min(1, (now - t0) / dur);
+        var eased = 1 - Math.pow(1 - k, 3);
+        if (k < 1){ el.innerHTML = Math.round(to * eased) + suf; requestAnimationFrame(tick); }
+        else { el.innerHTML = to + suf; }
+      }
+      requestAnimationFrame(tick);
+      // rAF can be throttled mid-run; make sure the figure always lands on its real value
+      setTimeout(function(){ el.innerHTML = to + suf; }, dur + 200);
+    });
+  }
+  if (reduced || !('IntersectionObserver' in window)) return;
+  var so = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ run(); so.disconnect(); } });
+  }, {threshold:0.5});
+  so.observe(stats);
+})();
+
+/* ---- finish rail ---- */
+var rail = document.getElementById('rail'),
+    railPrev = document.getElementById('railPrev'),
+    railNext = document.getElementById('railNext');
+function railStep(){ var c = rail.querySelector('.card'); return c ? c.getBoundingClientRect().width + 20 : 320; }
+function railGo(dir){ rail.scrollBy({left: dir * railStep(), behavior: reduced ? 'auto' : 'smooth'}); }
+railPrev.addEventListener('click', function(){ railGo(-1); });
+railNext.addEventListener('click', function(){ railGo(1); });
+function railState(){
+  railPrev.disabled = rail.scrollLeft < 8;
+  railNext.disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8;
+}
+railState(); rail.addEventListener('scroll', railState, {passive:true}); addEventListener('resize', railState);
+rail.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowRight'){ e.preventDefault(); railGo(1); }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); railGo(-1); }
+});
+
+/* ---- lightbox ---- */
+var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'),
+    lbCap = document.getElementById('lbCap'), shots = [], idx = 0, lastFocus = null;
+function collect(){
+  shots = [].slice.call(document.querySelectorAll('[data-img]'));
+}
+collect();
+function show(i){
+  idx = (i + shots.length) % shots.length;
+  var el = shots[idx];
+  lbImg.src = el.getAttribute('data-img');
+  var cap = el.getAttribute('data-cap') || '';
+  lbCap.innerHTML = cap;
+  lbImg.alt = lbCap.textContent;
+}
+function openLb(el){
+  lastFocus = document.activeElement;
+  show(shots.indexOf(el));
+  lb.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('lbClose').focus();
+}
+function closeLb(){
+  lb.classList.remove('open');
+  document.body.style.overflow = '';
+  if (lastFocus) lastFocus.focus();
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('[data-img]') : null;
+  if (t){ e.preventDefault(); openLb(t); }
+});
+document.getElementById('lbClose').addEventListener('click', closeLb);
+document.getElementById('lbPrev').addEventListener('click', function(){ show(idx - 1); });
+document.getElementById('lbNext').addEventListener('click', function(){ show(idx + 1); });
+lb.addEventListener('click', function(e){ if (e.target === lb || e.target.tagName === 'FIGURE') closeLb(); });
+addEventListener('keydown', function(e){
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLb();
+  if (e.key === 'ArrowRight') show(idx + 1);
+  if (e.key === 'ArrowLeft') show(idx - 1);
+});
+
+/* ---- measure tool ---- */
+var piecesEl = document.getElementById('pieces'), pieceSeq = 0;
+function pieceRow(w, h, label){
+  pieceSeq++;
+  var id = 'p' + pieceSeq;
+  var d = document.createElement('div');
+  d.className = 'piece';
+  d.dataset.id = id;
+  d.innerHTML =
+    '<div class="piece-top"><b>' + label + '</b>' +
+      '<button type="button" class="piece-del" aria-label="Remove ' + label + '">Remove</button></div>' +
+    '<div class="two">' +
+      '<div class="field" style="margin:0"><label for="' + id + 'w">Width <span class="hint">mm</span></label>' +
+        '<input type="number" id="' + id + 'w" class="pw" value="' + w + '" min="50" max="6000" step="10" inputmode="numeric"></div>' +
+      '<div class="field" style="margin:0"><label for="' + id + 'h">Height <span class="hint">mm</span></label>' +
+        '<input type="number" id="' + id + 'h" class="ph" value="' + h + '" min="50" max="3000" step="10" inputmode="numeric"></div>' +
+    '</div>';
+  d.querySelector('.piece-del').addEventListener('click', function(){
+    if (piecesEl.children.length <= 1) return;
+    d.remove(); relabel(); calc();
+  });
+  piecesEl.appendChild(d);
+}
+function relabel(){
+  [].slice.call(piecesEl.children).forEach(function(p, i){
+    p.querySelector('b').textContent = 'Run ' + (i + 1);
+    p.querySelector('.piece-del').setAttribute('aria-label', 'Remove run ' + (i + 1));
+    p.querySelector('.piece-del').hidden = piecesEl.children.length <= 1;
+  });
+}
+function num(el, fallback){ var v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : fallback; }
+function calc(){
+  var total = 0, widest = 0, tallest = 0, runs = [];
+  [].slice.call(piecesEl.children).forEach(function(p){
+    var w = num(p.querySelector('.pw'), 0), h = num(p.querySelector('.ph'), 0);
+    total += (w * h) / 1e6;
+    widest = Math.max(widest, w); tallest = Math.max(tallest, h);
+    runs.push(Math.round(w) + ' x ' + Math.round(h) + ' mm');
+  });
+  var sockets = Math.max(0, parseInt(document.getElementById('sockets').value, 10) || 0);
+  var finish = document.getElementById('finish').selectedOptions[0].textContent;
+  var service = document.getElementById('service').value;
+  var county = document.getElementById('county').value.trim();
+
+  document.getElementById('area').textContent = total.toFixed(2);
+  document.getElementById('rows').innerHTML =
+    '<div><span>Runs of glass</span><span>' + runs.length + '</span></div>' +
+    '<div><span>Longest run</span><span>' + Math.round(widest) + ' mm</span></div>' +
+    '<div><span>Tallest run</span><span>' + Math.round(tallest) + ' mm</span></div>' +
+    '<div><span>Cut-outs</span><span>' + sockets + '</span></div>' +
+    '<div><span>Finish</span><span>' + finish + '</span></div>';
+
+  document.getElementById('summary').value =
+    'Splashback enquiry\n' +
+    '-------------------\n' +
+    runs.map(function(r, i){ return 'Run ' + (i + 1) + ': ' + r; }).join('\n') + '\n' +
+    'Total area: ' + total.toFixed(2) + ' m2\n' +
+    'Cut-outs: ' + sockets + '\n' +
+    'Finish: ' + finish + '\n' +
+    'Service: ' + service + '\n' +
+    'County: ' + (county || '(not given)');
+}
+piecesEl.addEventListener('input', calc);
+['sockets','finish','service','county'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', calc);
+});
+document.getElementById('addPiece').addEventListener('click', function(){
+  pieceRow(1000, 600, 'Run ' + (piecesEl.children.length + 1));
+  relabel(); calc();
+});
+document.getElementById('copyBtn').addEventListener('click', function(){
+  var ta = document.getElementById('summary'), tip = document.getElementById('copied');
+  function done(){ tip.hidden = false; setTimeout(function(){ tip.hidden = true; }, 2200); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(done, function(){ ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly',''); });
+  } else { ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly',''); }
+});
+pieceRow(2000, 600, 'Run 1');
+relabel();
+calc();
+</script>
+</body>
+</html>
