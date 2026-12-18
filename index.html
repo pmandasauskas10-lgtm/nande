@@ -52,12 +52,12 @@
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{
   margin:0;background:var(--paper);color:var(--ink);
   font-family:var(--body);font-weight:400;font-size:17px;line-height:1.6;
-  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
 }
 img{max-width:100%;display:block}
 a{color:inherit}
@@ -495,6 +495,141 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 .f-in a{text-decoration:none}
 .f-in a:hover{color:var(--glass)}
 .f-links{display:flex;gap:22px;flex-wrap:wrap}
+
+/* ===================== MOTION ===================== */
+/* Directional entrances. Nothing starts invisible: the floor is 50% opacity. */
+html.js-anim [data-anim]{
+  transition:transform .95s cubic-bezier(.16,.84,.34,1),opacity .8s ease;
+  will-change:transform
+}
+html.js-anim [data-anim="left"]{transform:translateX(-70px);opacity:.5}
+html.js-anim [data-anim="right"]{transform:translateX(70px);opacity:.5}
+html.js-anim [data-anim="rise"]{transform:translateY(46px);opacity:.5}
+html.js-anim [data-anim="pop"]{transform:scale(.9);opacity:.5}
+html.js-anim [data-anim="zoom"]{transform:scale(1.12)}
+html.js-anim [data-anim].in{transform:none;opacity:1}
+/* the pop variant overshoots very slightly on the way in */
+html.js-anim [data-anim="pop"].in{transition-timing-function:cubic-bezier(.16,1.3,.4,1)}
+
+/* hero headline: each line slides up out of its own mask */
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.hero h1 .ln > span{display:block;animation:lineUp 1.05s cubic-bezier(.16,.84,.34,1) both}
+.hero h1 .ln:nth-child(1) > span{animation-delay:.12s}
+.hero h1 .ln:nth-child(2) > span{animation-delay:.26s}
+@keyframes lineUp{from{transform:translateY(105%)}to{transform:none}}
+
+/* ticker strip */
+.ticker{
+  border-block:1px solid var(--line);background:var(--surface);
+  overflow:hidden;padding:17px 0;display:flex;user-select:none
+}
+.ticker-track{display:flex;flex:none;gap:0;animation:slide 38s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.ticker span{
+  font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.17em;
+  text-transform:uppercase;color:var(--ink-2);padding:0 26px;white-space:nowrap;flex:none
+}
+.ticker span::after{content:"\2022";margin-left:26px;color:var(--ink);opacity:.35}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* pointer tilt on the finish cards */
+.card{transform-style:preserve-3d;perspective:900px}
+.card .card-inner{transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+
+/* gallery tiles drift their photo as they cross the screen */
+.gal img{will-change:transform}
+
+/* ---- finish popup ---- */
+.modal{
+  position:fixed;inset:0;z-index:310;display:none;align-items:center;justify-content:center;
+  padding:clamp(14px,3vw,44px);background:rgba(6,10,9,.72);backdrop-filter:blur(10px)
+}
+.modal.open{display:flex;animation:mFade .3s ease both}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+.modal-card{
+  background:var(--surface);color:var(--ink);border-radius:22px;overflow:hidden;
+  width:min(940px,100%);max-height:calc(100svh - 60px);display:grid;
+  grid-template-columns:1.1fr .9fr;box-shadow:0 40px 120px -30px rgba(0,0,0,.6);
+  animation:mPop .46s cubic-bezier(.16,1.22,.4,1) both
+}
+@keyframes mPop{from{transform:scale(.88) translateY(26px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:760px){
+  .modal-card{grid-template-columns:1fr;overflow-y:auto}
+}
+.modal-card .pic{background:var(--glass-soft);min-height:260px}
+.modal-card .pic img{width:100%;height:100%;object-fit:cover;min-height:260px}
+.modal-card .body{padding:clamp(26px,3.4vw,42px);display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.modal-card h3{font-size:clamp(26px,3.4vw,38px)}
+.modal-card p{color:var(--ink-2);font-weight:300;line-height:1.6;font-size:15.5px}
+.modal-card ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.modal-card li{
+  font-size:14.5px;color:var(--ink);padding-left:24px;position:relative;font-weight:300
+}
+.modal-card li::before{
+  content:"";position:absolute;left:0;top:7px;width:11px;height:7px;
+  border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg)
+}
+.modal-card .acts{margin-top:auto;padding-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+.modal-close{
+  position:absolute;top:clamp(10px,2vw,26px);right:clamp(10px,2vw,26px);width:44px;height:44px;
+  border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);
+  color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .2s,background-color .2s
+}
+.modal-close:hover{background:rgba(255,255,255,.3);transform:scale(1.08) rotate(90deg)}
+.modal-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* ---- sticky quote bar ---- */
+.qbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:95;transform:translateY(130%);
+  transition:transform .6s cubic-bezier(.16,1.1,.4,1);
+  background:color-mix(in srgb,var(--ink) 94%,transparent);color:var(--paper);
+  backdrop-filter:blur(16px);padding:14px 0;box-shadow:0 -10px 40px -16px rgba(0,0,0,.4)
+}
+.qbar.up{transform:none}
+.qbar-in{
+  display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.4vw,28px);flex-wrap:wrap;
+  width:min(1200px,100% - 48px);margin-inline:auto;text-align:center
+}
+.qbar p{font-size:14.5px;font-weight:300}
+.qbar b{font-family:var(--display);font-weight:600}
+.qbar .btn{padding:10px 20px;font-size:14px;background:var(--paper);color:var(--ink);border:0}
+.qbar .btn:hover{opacity:.86}
+.qbar-x{
+  background:none;border:0;color:inherit;opacity:.5;cursor:pointer;font-size:20px;line-height:1;
+  padding:6px 8px;transition:opacity .2s
+}
+.qbar-x:hover{opacity:1}
+@media (max-width:560px){.qbar p{display:none}}
+
+/* ---- back to top ---- */
+.totop{
+  position:fixed;right:22px;bottom:84px;z-index:96;width:46px;height:46px;border-radius:50%;
+  background:var(--ink);color:var(--paper);border:0;cursor:pointer;display:grid;place-items:center;
+  transform:scale(0);transition:transform .4s cubic-bezier(.16,1.3,.4,1),opacity .3s;opacity:0
+}
+.totop.show{transform:none;opacity:1}
+.totop:hover{transform:translateY(-4px)}
+.totop svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- toast ---- */
+.toast{
+  position:fixed;left:50%;bottom:30px;z-index:320;translate:-50% 0;
+  background:var(--ink);color:var(--paper);padding:13px 22px;border-radius:999px;
+  font-family:var(--display);font-weight:600;font-size:14px;
+  transform:translateY(120px) scale(.9);opacity:0;pointer-events:none;
+  transition:transform .5s cubic-bezier(.16,1.3,.4,1),opacity .3s
+}
+.toast.show{transform:none;opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  html.js-anim [data-anim]{transform:none;opacity:1;transition:none}
+  .hero h1 .ln > span{animation:none}
+  .ticker-track{animation:none}
+  .modal-card,.modal.open{animation:none}
+  .qbar{transition:none}
+  .totop{transition:opacity .2s}
+}
+/* =================== END MOTION =================== */
 </style>
 </head>
 <body>
@@ -539,7 +674,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
   <div class="hero-img"><img src="assets/hero.jpg" alt="Kitchen with a printed glass splashback showing foliage over pale marble, running the full width behind the hob" fetchpriority="high"></div>
   <div class="hero-in">
     <p class="eyebrow fade-up d1">Dublin &middot; Meath &middot; All Ireland</p>
-    <h1 class="fade-up d2">One sheet of glass. No grout lines.</h1>
+    <h1><span class="ln"><span>One sheet of glass.</span></span><span class="ln"><span>No grout lines.</span></span></h1>
     <p class="sub fade-up d3">We make and fit 6&nbsp;mm toughened glass splashbacks &mdash; printed, painted, mirrored or sparkled &mdash; measured to your kitchen to the millimetre.</p>
     <div class="acts fade-up d4">
       <a class="btn btn-fill" href="#finishes">See the finishes <span class="arw">&rarr;</span></a>
@@ -554,7 +689,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="specs" aria-label="Why glass">
     <div class="wrap">
-      <div class="specs-grid reveal stagger">
+      <div class="specs-grid reveal stagger" data-anim="pop">
         <div class="spec">
           <span class="n">01</span>
           <h3>Won&rsquo;t fade</h3>
@@ -574,9 +709,13 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
     </div>
   </section>
 
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="tick"></div>
+  </div>
+
   <section class="pad" id="finishes">
     <div class="wrap">
-      <div class="rail-top reveal">
+      <div class="rail-top reveal" data-anim="rise">
         <div class="head" style="margin-bottom:0">
           <p class="eyebrow">Seven finishes</p>
           <h2>Pick the surface first.</h2>
@@ -590,7 +729,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
     </div>
     <div class="rail" id="rail" tabindex="0" role="group" aria-label="Glass finishes, scroll sideways">
 
-      <button class="card" data-img="assets/printed.jpg" data-cap="Printed glass &mdash; a New York skyline behind a navy kitchen">
+      <button class="card" data-points="Any photograph or artwork|Visualisation of your kitchen before printing|UV printed on the back of the glass|Image sealed under 6 mm, never fades" data-img="assets/printed.jpg" data-cap="Printed glass &mdash; a New York skyline behind a navy kitchen">
         <div class="card-img"><img src="assets/printed.jpg" alt="Navy kitchen with a printed glass splashback showing a lit New York skyline at night" loading="lazy"></div>
         <div class="card-b">
           <h3>Printed glass</h3>
@@ -599,7 +738,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/gradient.jpg" data-cap="Gradient &mdash; magenta into black behind a gloss kitchen">
+      <button class="card" data-points="Two colours blended across the sheet|Any pair of shades you like|Best with a lit strip above|Deepest effect on a dark kitchen" data-img="assets/gradient.jpg" data-cap="Gradient &mdash; magenta into black behind a gloss kitchen">
         <div class="card-img"><img src="assets/gradient.jpg" alt="Dark gloss kitchen with a magenta to black gradient glass splashback lit from above" loading="lazy"></div>
         <div class="card-b">
           <h3>Gradient</h3>
@@ -608,7 +747,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/mirror.jpg" data-cap="Mirror &mdash; bronze tinted mirror behind a cream kitchen">
+      <button class="card" data-points="Clear, bronze, grey or antique|Makes a narrow galley feel wider|Toughened to the same 6 mm|Wipes clean, no grout" data-img="assets/mirror.jpg" data-cap="Mirror &mdash; bronze tinted mirror behind a cream kitchen">
         <div class="card-img"><img src="assets/mirror.jpg" alt="Cream kitchen with a tinted mirror splashback reflecting the room" loading="lazy"></div>
         <div class="card-b">
           <h3>Mirror</h3>
@@ -617,7 +756,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/stripes.jpg" data-cap="Mirror stripes &mdash; banded mirror on a white kitchen">
+      <button class="card" data-points="Mirror bands over painted glass|Quieter than a full mirror|Hides fingerprints|Any band width you want" data-img="assets/stripes.jpg" data-cap="Mirror stripes &mdash; banded mirror on a white kitchen">
         <div class="card-img"><img src="assets/stripes.jpg" alt="White kitchen with a glass splashback banded in horizontal mirror stripes" loading="lazy"></div>
         <div class="card-b">
           <h3>Mirror stripes</h3>
@@ -626,7 +765,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/crystal.jpg" data-cap="Crystal stone &mdash; copper sparkle behind a white kitchen">
+      <button class="card" data-points="Crushed stone and glitter behind clear glass|Catches every light in the room|Copper, silver and champagne|Striking under cabinet lighting" data-img="assets/crystal.jpg" data-cap="Crystal stone &mdash; copper sparkle behind a white kitchen">
         <div class="card-img"><img src="assets/crystal.jpg" alt="White kitchen with a copper coloured sparkling crystal stone glass splashback" loading="lazy"></div>
         <div class="card-b">
           <h3>Crystal stone</h3>
@@ -635,7 +774,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/matt.jpg" data-cap="Painted glass &mdash; soft grey behind a cream kitchen">
+      <button class="card" data-points="One flat colour, any RAL|Matched to your doors or worktop|Thousands of shades|The cleanest, simplest option" data-img="assets/matt.jpg" data-cap="Painted glass &mdash; soft grey behind a cream kitchen">
         <div class="card-img"><img src="assets/matt.jpg" alt="Cream kitchen with a plain painted glass splashback in a soft neutral tone" loading="lazy"></div>
         <div class="card-b">
           <h3>Painted</h3>
@@ -644,7 +783,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
         </div>
       </button>
 
-      <button class="card" data-img="assets/swirl.jpg" data-cap="Matt finish &mdash; a soft grey swirl with no glare">
+      <button class="card" data-points="The shine taken off the glass|No glare in a south-facing kitchen|Soft, low-sheen surface|Same strength and heat resistance" data-img="assets/swirl.jpg" data-cap="Matt finish &mdash; a soft grey swirl with no glare">
         <div class="card-img"><img src="assets/swirl.jpg" alt="Light kitchen with a matt finish glass splashback in a soft grey swirl pattern" loading="lazy"></div>
         <div class="card-b">
           <h3>Matt finish</h3>
@@ -677,12 +816,12 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="pad" id="gallery">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal" data-anim="left">
         <p class="eyebrow">Fitted kitchens</p>
         <h2>Work from Irish kitchens.</h2>
         <p class="lede">Every splashback here was measured, made and fitted by us. Click any photograph to see it full size.</p>
       </div>
-      <div class="gal reveal stagger" id="gal">
+      <div class="gal reveal stagger" id="gal" data-anim="pop">
         <button data-img="assets/marble.jpg" data-cap="Grey marble print behind the sink, with a brushed gold tap"><img src="assets/marble.jpg" alt="Kitchen with a grey marble printed glass splashback behind the sink" loading="lazy"><span class="cap">Marble print &middot; behind the sink</span></button>
         <button data-img="assets/navy.jpg" data-cap="Mirror stripes across a navy shaker kitchen"><img src="assets/navy.jpg" alt="Navy shaker kitchen with mirror striped glass splashback" loading="lazy"><span class="cap">Mirror stripes &middot; navy shaker</span></button>
         <button data-img="assets/tall.jpg" data-cap="Full height glass run between the worktop and the wall units"><img src="assets/tall.jpg" alt="Tall kitchen view with glass splashback running the full height to the wall units" loading="lazy"><span class="cap">Full height run</span></button>
@@ -701,13 +840,13 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="pad" id="measure" style="background:var(--surface);border-block:1px solid var(--line)">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal" data-anim="right">
         <p class="eyebrow">Measure up</p>
         <h2>Work out your glass area.</h2>
         <p class="lede">Add each run of wall you want covered. This gives you the area and a written summary you can send us &mdash; we price every kitchen on its own measurements, cut-outs and finish.</p>
       </div>
       <div class="tool">
-        <div class="panel reveal">
+        <div class="panel reveal" data-anim="left">
           <div id="pieces"></div>
           <button class="btn btn-ghost" id="addPiece" type="button">+ Add another run</button>
 
@@ -744,7 +883,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
           </div>
         </div>
 
-        <div class="readout reveal">
+        <div class="readout reveal" data-anim="right">
           <div class="panel">
             <p class="eyebrow" style="margin-bottom:12px">Total glass</p>
             <div class="big"><span id="area">1.20</span><span class="unit"> m&sup2;</span></div>
@@ -765,11 +904,11 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="pad" id="how">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal" data-anim="rise">
         <p class="eyebrow">Two ways to do it</p>
         <h2>We fit it, or you do.</h2>
       </div>
-      <div class="ways reveal stagger">
+      <div class="ways reveal stagger" data-anim="pop">
         <div class="way">
           <img src="assets/marble.jpg" alt="Fitted marble print glass splashback running behind a kitchen sink" loading="lazy">
           <div class="way-b">
@@ -802,11 +941,11 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="pad" id="reviews" style="background:var(--surface);border-block:1px solid var(--line)">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal" data-anim="left">
         <p class="eyebrow">Customers</p>
         <h2>What people said after.</h2>
       </div>
-      <div class="revs reveal stagger">
+      <div class="revs reveal stagger" data-anim="pop">
         <div class="rev">
           <div class="stars" aria-label="5 out of 5"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"/></svg></div>
           <blockquote>&ldquo;Excellent customer service. Turnaround time was very quick from enquiry to measurement and then to fitting. Time was taken to make sure every piece was placed perfectly and that we were happy with the finished result.&rdquo;</blockquote>
@@ -833,7 +972,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="pad" id="faq">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal" data-anim="right">
         <p class="eyebrow">Questions</p>
         <h2>Before you order.</h2>
       </div>
@@ -880,7 +1019,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
 
   <section class="contact pad" id="contact">
     <div class="wrap">
-      <div class="c-head reveal">
+      <div class="c-head reveal" data-anim="rise">
         <p class="eyebrow">Get in touch</p>
         <h2 style="font-size:clamp(32px,5.2vw,58px)">Tell us about your kitchen.</h2>
         <p class="lede" style="margin:20px auto 0">We&rsquo;re glass splashback specialists and we&rsquo;ve fitted thousands of them. Send a photograph of the wall and a rough size and we&rsquo;ll tell you what&rsquo;s possible &mdash; the quote costs nothing.</p>
@@ -889,7 +1028,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
           <a class="btn btn-ghost" href="mailto:3dsplashbacks@gmail.com">Send an email</a>
         </div>
       </div>
-      <div class="c-list reveal stagger">
+      <div class="c-list reveal stagger" data-anim="pop">
         <div class="c-item">
           <span class="k">Phone</span>
           <span class="v"><a href="tel:+353852756153">+353 85 275 6153</a><small>WhatsApp on the same number</small></span>
@@ -922,6 +1061,35 @@ footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:va
     </div>
   </div>
 </footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <button class="modal-close" id="mClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="modal-card">
+    <div class="pic"><img id="mImg" alt=""></div>
+    <div class="body">
+      <p class="eyebrow" style="margin:0">Finish</p>
+      <h3 id="mTitle"></h3>
+      <p id="mText"></p>
+      <ul id="mList"></ul>
+      <div class="acts">
+        <a class="btn btn-fill" href="#contact" data-close>Get a quote <span class="arw">&rarr;</span></a>
+        <button class="btn btn-ghost" type="button" data-close>Keep looking</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="qbar" id="qbar">
+  <div class="qbar-in">
+    <p><b>Free quote, no obligation.</b> Send your measurements and we&rsquo;ll price it.</p>
+    <a class="btn" href="#measure">Measure your wall</a>
+    <a class="btn" href="tel:+353852756153">Ring us</a>
+    <button class="qbar-x" id="qbarX" aria-label="Dismiss">&times;</button>
+  </div>
+</div>
+
+<button class="totop" id="totop" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photograph">
   <button class="lb-btn lb-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -989,7 +1157,9 @@ function parallax(){
 }
 var ticking = false;
 function onFrame(){
-  progress(); parallax(); ticking = false;
+  progress(); parallax();
+  if (typeof tileDrift === 'function') tileDrift();
+  ticking = false;
 }
 addEventListener('scroll', function(){
   if (!ticking){ ticking = true; requestAnimationFrame(onFrame); }
@@ -1048,7 +1218,7 @@ rail.addEventListener('keydown', function(e){
 var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'),
     lbCap = document.getElementById('lbCap'), shots = [], idx = 0, lastFocus = null;
 function collect(){
-  shots = [].slice.call(document.querySelectorAll('[data-img]'));
+  shots = [].slice.call(document.querySelectorAll('#gal [data-img]'));
 }
 collect();
 function show(i){
@@ -1072,7 +1242,7 @@ function closeLb(){
   if (lastFocus) lastFocus.focus();
 }
 document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('[data-img]') : null;
+  var t = e.target.closest ? e.target.closest('#gal [data-img]') : null;
   if (t){ e.preventDefault(); openLb(t); }
 });
 document.getElementById('lbClose').addEventListener('click', closeLb);
@@ -1158,7 +1328,7 @@ document.getElementById('addPiece').addEventListener('click', function(){
 });
 document.getElementById('copyBtn').addEventListener('click', function(){
   var ta = document.getElementById('summary'), tip = document.getElementById('copied');
-  function done(){ tip.hidden = false; setTimeout(function(){ tip.hidden = true; }, 2200); }
+  function done(){ tip.hidden = false; setTimeout(function(){ tip.hidden = true; }, 2200); showToast('Summary copied'); }
   if (navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(ta.value).then(done, function(){ ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly',''); });
   } else { ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly',''); }
@@ -1166,6 +1336,119 @@ document.getElementById('copyBtn').addEventListener('click', function(){
 pieceRow(2000, 600, 'Run 1');
 relabel();
 calc();
+
+/* ===================== MOTION & ENGAGEMENT ===================== */
+
+/* directional entrances */
+var animated = document.querySelectorAll('[data-anim]');
+if (reduced || !('IntersectionObserver' in window)) {
+  animated.forEach(function(el){ el.classList.add('in'); });
+} else {
+  var ao = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); ao.unobserve(e.target); } });
+  }, {rootMargin:'0px 0px -10% 0px', threshold:0.08});
+  animated.forEach(function(el){ ao.observe(el); });
+  addEventListener('load', function(){
+    setTimeout(function(){ animated.forEach(function(el){ el.classList.add('in'); }); }, 2200);
+  });
+}
+
+/* ticker: the phrases run twice so the loop meets itself */
+(function(){
+  var track = document.getElementById('tick');
+  if (!track) return;
+  var words = ['6 mm toughened glass','Printed to your millimetre','No grout lines','Made in Co. Meath',
+               'Measure & fit','Heat resistant to 400 °C','Any colour, any image','Fitted across Ireland'];
+  var html = words.map(function(w){ return '<span>' + w + '</span>'; }).join('');
+  track.innerHTML = html + html;
+})();
+
+/* finish popup */
+(function(){
+  var modal = document.getElementById('modal'),
+      mImg = document.getElementById('mImg'), mTitle = document.getElementById('mTitle'),
+      mText = document.getElementById('mText'), mList = document.getElementById('mList'),
+      lastCard = null;
+  function open(card){
+    lastCard = card;
+    mImg.src = card.getAttribute('data-img');
+    mTitle.textContent = card.querySelector('h3').textContent;
+    mImg.alt = card.querySelector('img').alt;
+    mText.textContent = card.querySelector('p').textContent;
+    mList.innerHTML = (card.getAttribute('data-points') || '').split('|')
+      .filter(Boolean).map(function(x){ return '<li>' + x + '</li>'; }).join('');
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('mClose').focus();
+  }
+  function close(){
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    if (lastCard) lastCard.focus();
+  }
+  document.addEventListener('click', function(e){
+    var card = e.target.closest ? e.target.closest('.rail .card') : null;
+    if (card){ e.preventDefault(); open(card); return; }
+    if (e.target.closest && e.target.closest('[data-close]')) close();
+  });
+  document.getElementById('mClose').addEventListener('click', close);
+  modal.addEventListener('click', function(e){ if (e.target === modal) close(); });
+  addEventListener('keydown', function(e){ if (e.key === 'Escape' && modal.classList.contains('open')) close(); });
+})();
+
+/* sticky quote bar, back to top */
+(function(){
+  var qbar = document.getElementById('qbar'), top = document.getElementById('totop'),
+      dismissed = false;
+  try { dismissed = sessionStorage.getItem('qbar') === 'off'; } catch (err) {}
+  document.getElementById('qbarX').addEventListener('click', function(){
+    dismissed = true; qbar.classList.remove('up');
+    try { sessionStorage.setItem('qbar','off'); } catch (err) {}
+  });
+  top.addEventListener('click', function(){
+    scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+  });
+  addEventListener('scroll', function(){
+    var y = scrollY, near = document.body.scrollHeight - y - innerHeight < 420;
+    qbar.classList.toggle('up', !dismissed && y > innerHeight * 0.9 && !near);
+    top.classList.toggle('show', y > 900);
+  }, {passive:true});
+})();
+
+/* toast */
+var toastEl = document.getElementById('toast'), toastT;
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ toastEl.classList.remove('show'); }, 2400);
+}
+
+/* pointer tilt on the finish cards */
+if (!reduced && matchMedia('(hover:hover)').matches){
+  document.querySelectorAll('.rail .card').forEach(function(card){
+    card.addEventListener('pointermove', function(e){
+      var r = card.getBoundingClientRect(),
+          px = (e.clientX - r.left) / r.width - .5,
+          py = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = 'translateY(-6px) rotateX(' + (-py * 7) + 'deg) rotateY(' + (px * 7) + 'deg)';
+    });
+    card.addEventListener('pointerleave', function(){ card.style.transform = ''; });
+  });
+}
+
+/* gallery photographs drift inside their tiles */
+var tiles = [].slice.call(document.querySelectorAll('#gal img'));
+function tileDrift(){
+  if (reduced || !tiles) return;   /* onFrame() fires before this block assigns tiles */
+  for (var i = 0; i < tiles.length; i++){
+    var im = tiles[i], r = im.parentNode.getBoundingClientRect();
+    if (r.bottom < -100 || r.top > innerHeight + 100) continue;
+    var t = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+    im.style.transform = 'scale(1.1) translateY(' + (t * -14) + 'px)';
+  }
+}
+/* ================== END MOTION & ENGAGEMENT ================== */
 </script>
 </body>
 </html>
